@@ -95,12 +95,25 @@ namespace AliAsan.StreetWalker.Editor
 
         private static Material MakeMaterial(string name, Color color)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
-            Material material = new Material(shader) { name = name, color = color };
+            const string folder = "Assets/Materials";
+            if (!AssetDatabase.IsValidFolder(folder))
+                AssetDatabase.CreateFolder("Assets", "Materials");
+
+            string path = folder + "/" + name + ".mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) shader = Shader.Find("Standard");
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.name = name;
+            material.color = color;
+            EditorUtility.SetDirty(material);
             return material;
         }
-
         private static GameObject Cube(string name, Vector3 position, Vector3 scale, Material material)
         {
             GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
