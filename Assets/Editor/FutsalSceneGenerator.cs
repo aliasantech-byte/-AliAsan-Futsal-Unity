@@ -2,16 +2,18 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
-namespace AliAsan.Futsal.Editor
+namespace AliAsan.StreetWalker.Editor
 {
-    public static class FutsalSceneGenerator
+    public static class StreetSceneGenerator
     {
         private const string SceneFolder = "Assets/Scenes";
         private const string ScenePath = SceneFolder + "/Main.unity";
 
-        [MenuItem("Tools/AliAsan/Generate Futsal Scene")]
+        [MenuItem("Tools/AliAsan/Generate Street Scene")]
         public static void Generate()
         {
             if (!AssetDatabase.IsValidFolder(SceneFolder))
@@ -19,61 +21,67 @@ namespace AliAsan.Futsal.Editor
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            CreateMaterial("PitchGreen", new Color(0.08f, 0.34f, 0.18f));
-            Material lineMaterial = CreateMaterial("LineWhite", Color.white);
-            CreateMaterial("GoalWhite", new Color(0.92f, 0.94f, 0.96f));
-            CreateMaterial("BallMaterial", new Color(0.95f, 0.82f, 0.12f));
+            Material road = MakeMaterial("Road", new Color(0.17f, 0.18f, 0.20f));
+            Material pavement = MakeMaterial("Pavement", new Color(0.48f, 0.49f, 0.47f));
+            Material buildingA = MakeMaterial("BuildingWarm", new Color(0.63f, 0.55f, 0.46f));
+            Material buildingB = MakeMaterial("BuildingCool", new Color(0.43f, 0.51f, 0.57f));
+            Material glass = MakeMaterial("WindowGlass", new Color(0.19f, 0.34f, 0.43f));
+            Material white = MakeMaterial("RoadMarking", new Color(0.88f, 0.87f, 0.78f));
+            Material green = MakeMaterial("TreeGreen", new Color(0.12f, 0.35f, 0.17f));
+            Material trunk = MakeMaterial("TreeTrunk", new Color(0.28f, 0.17f, 0.10f));
+            Material dark = MakeMaterial("LampDark", new Color(0.12f, 0.13f, 0.14f));
 
-            CreateCube("Court", new Vector3(0f, -0.15f, 0f), new Vector3(20f, 0.3f, 32f), "PitchGreen");
-            CreateCube("CenterLine", new Vector3(0f, 0.012f, 0f), new Vector3(20f, 0.025f, 0.12f), "LineWhite");
-            CreateCircle("CenterCircle", Vector3.zero, 3f, lineMaterial);
+            Cube("Road", new Vector3(0, -0.12f, 0), new Vector3(9f, 0.24f, 110f), road);
+            Cube("LeftSidewalk", new Vector3(-5.4f, -0.02f, 0), new Vector3(1.8f, 0.35f, 110f), pavement);
+            Cube("RightSidewalk", new Vector3(5.4f, -0.02f, 0), new Vector3(1.8f, 0.35f, 110f), pavement);
+            Cube("LeftKerb", new Vector3(-4.45f, 0.12f, 0), new Vector3(0.12f, 0.25f, 110f), white);
+            Cube("RightKerb", new Vector3(4.45f, 0.12f, 0), new Vector3(0.12f, 0.25f, 110f), white);
+            for (int z = -48; z <= 48; z += 8)
+                Cube("RoadDash", new Vector3(0, 0.012f, z), new Vector3(0.12f, 0.025f, 3.2f), white);
 
-            CreateCube("LeftTouchLine", new Vector3(-9.9f, 0.02f, 0f), new Vector3(0.12f, 0.03f, 32f), "LineWhite");
-            CreateCube("RightTouchLine", new Vector3(9.9f, 0.02f, 0f), new Vector3(0.12f, 0.03f, 32f), "LineWhite");
-            CreateCube("NearEndLine", new Vector3(0f, 0.02f, -15.9f), new Vector3(20f, 0.03f, 0.12f), "LineWhite");
-            CreateCube("FarEndLine", new Vector3(0f, 0.02f, 15.9f), new Vector3(20f, 0.03f, 0.12f), "LineWhite");
+            for (int z = -42; z <= 42; z += 14)
+            {
+                CreateBuilding(-8.2f, z, buildingA, glass, z);
+                CreateBuilding(8.2f, z + 6f, buildingB, glass, z + 6);
+                CreateLamp(-4.8f, z - 5f, dark);
+                CreateLamp(4.8f, z + 2f, dark);
+                CreateTree(-5.8f, z + 3f, trunk, green);
+                CreateTree(5.8f, z - 5f, trunk, green);
+            }
 
-            CreatePenaltyArea(-1f, -11.5f, lineMaterial);
-            CreatePenaltyArea(1f, 11.5f, lineMaterial);
-            CreateGoal(0f, -16.3f);
-            CreateGoal(0f, 16.3f);
-
-            GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            ball.name = "FutsalBall";
-            ball.transform.position = new Vector3(0f, 0.45f, 0f);
-            ball.transform.localScale = Vector3.one * 0.42f;
-            ball.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/BallMaterial.mat");
-            Rigidbody rb = ball.AddComponent<Rigidbody>();
-            rb.mass = 0.43f;
-            ball.AddComponent<AliAsan.Futsal.FutsalBallController>();
-
-            GameObject manager = new GameObject("MatchManager");
-            manager.AddComponent<AliAsan.Futsal.MatchManager>();
+            GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            player.name = "Player";
+            player.transform.position = new Vector3(0f, 1f, -22f);
+            player.transform.localScale = new Vector3(0.72f, 1f, 0.72f);
+            player.GetComponent<Renderer>().sharedMaterial = MakeMaterial("PlayerPlaceholder", new Color(0.12f, 0.35f, 0.82f));
+            Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
+            player.AddComponent<CharacterController>();
+            AliAsan.StreetWalker.StreetWalkerController walker = player.AddComponent<AliAsan.StreetWalker.StreetWalkerController>();
 
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
-            cameraObject.transform.position = new Vector3(0f, 13f, -23f);
-            cameraObject.transform.rotation = Quaternion.Euler(27f, 0f, 0f);
             Camera camera = cameraObject.AddComponent<Camera>();
-            camera.fieldOfView = 58f;
+            camera.fieldOfView = 62f;
             camera.nearClipPlane = 0.1f;
-            camera.farClipPlane = 150f;
+            camera.farClipPlane = 180f;
             cameraObject.AddComponent<AudioListener>();
+            AliAsan.StreetWalker.FollowCamera follow = cameraObject.AddComponent<AliAsan.StreetWalker.FollowCamera>();
+            follow.Target = player.transform;
+
+            CreateJoystick(walker);
 
             GameObject lightObject = new GameObject("Directional Light");
-            lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-            Light light = lightObject.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 1.15f;
+            lightObject.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
+            Light sun = lightObject.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.1f;
 
+            RenderSettings.ambientLight = new Color(0.56f, 0.58f, 0.62f);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(ScenePath, true)
-            };
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
-            PlayerSettings.productName = "AliAsan Futsal";
-            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.aliasantech.futsalunity");
+            PlayerSettings.productName = "AliAsan Street Walker";
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.aliasantech.streetwalker");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
@@ -82,89 +90,101 @@ namespace AliAsan.Futsal.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("AliAsan Futsal starter scene generated successfully.");
+            Debug.Log("AliAsan Street Walker scene generated.");
         }
 
-        private static Material CreateMaterial(string materialName, Color color)
+        private static Material MakeMaterial(string name, Color color)
         {
-            string folder = "Assets/Materials";
-            if (!AssetDatabase.IsValidFolder(folder))
-                AssetDatabase.CreateFolder("Assets", "Materials");
-
-            string path = folder + "/" + materialName + ".mat";
-            Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (existing != null)
-            {
-                existing.color = color;
-                EditorUtility.SetDirty(existing);
-                return existing;
-            }
-
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null)
-                shader = Shader.Find("Standard");
-
-            Material material = new Material(shader);
-            material.color = color;
-            AssetDatabase.CreateAsset(material, path);
+            if (shader == null) shader = Shader.Find("Standard");
+            Material material = new Material(shader) { name = name, color = color };
             return material;
         }
 
-        private static void CreateCube(string objectName, Vector3 position, Vector3 scale, string materialName)
+        private static GameObject Cube(string name, Vector3 position, Vector3 scale, Material material)
         {
-            GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            cube.name = objectName;
-            cube.transform.position = position;
-            cube.transform.localScale = scale;
-            Material material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/" + materialName + ".mat");
-            if (material != null)
-                cube.GetComponent<Renderer>().sharedMaterial = material;
+            GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obj.name = name;
+            obj.transform.position = position;
+            obj.transform.localScale = scale;
+            obj.GetComponent<Renderer>().sharedMaterial = material;
+            return obj;
         }
 
-        private static void CreateCircle(string objectName, Vector3 center, float radius, Material material)
+        private static void CreateBuilding(float x, float z, Material wall, Material window, int seed)
         {
-            GameObject circle = new GameObject(objectName);
-            LineRenderer line = circle.AddComponent<LineRenderer>();
-            line.useWorldSpace = true;
-            line.loop = true;
-            line.positionCount = 64;
-            line.startWidth = 0.045f;
-            line.endWidth = 0.045f;
-            line.sharedMaterial = material;
-
-            for (int i = 0; i < 64; i++)
+            float height = 7f + Mathf.Abs(seed % 4) * 1.5f;
+            Cube("Building", new Vector3(x, height * 0.5f, z), new Vector3(6f, height, 11f), wall);
+            for (int floor = 1; floor < height / 2f; floor++)
             {
-                float angle = i * Mathf.PI * 2f / 64f;
-                line.SetPosition(i, center + new Vector3(Mathf.Cos(angle) * radius, 0.035f, Mathf.Sin(angle) * radius));
+                for (int side = -1; side <= 1; side += 2)
+                    Cube("Window", new Vector3(x + side * 3.04f, floor * 2f, z), new Vector3(0.035f, 1.05f, 1.35f), window);
             }
         }
 
-        private static void CreatePenaltyArea(int direction, float centerZ, Material material)
+        private static void CreateLamp(float x, float z, Material material)
         {
-            float edgeZ = centerZ + (direction < 0 ? 2.8f : -2.8f);
-            float sideZ = centerZ + (direction < 0 ? 2.8f : -2.8f);
-            CreateCube("PenaltyAreaTop", new Vector3(0f, 0.035f, sideZ), new Vector3(10f, 0.04f, 0.06f), "LineWhite");
-            CreateCube("PenaltyAreaLeft", new Vector3(-5f, 0.035f, (centerZ + edgeZ) * 0.5f), new Vector3(0.06f, 0.04f, 2.8f), "LineWhite");
-            CreateCube("PenaltyAreaRight", new Vector3(5f, 0.035f, (centerZ + edgeZ) * 0.5f), new Vector3(0.06f, 0.04f, 2.8f), "LineWhite");
+            GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pole.name = "StreetLampPole";
+            pole.transform.position = new Vector3(x, 2.4f, z);
+            pole.transform.localScale = new Vector3(0.09f, 2.4f, 0.09f);
+            pole.GetComponent<Renderer>().sharedMaterial = material;
+            Cube("LampArm", new Vector3(x + (x < 0 ? 0.35f : -0.35f), 4.65f, z), new Vector3(0.8f, 0.08f, 0.08f), material);
+            GameObject bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            bulb.name = "Lamp";
+            bulb.transform.position = new Vector3(x + (x < 0 ? 0.7f : -0.7f), 4.58f, z);
+            bulb.transform.localScale = Vector3.one * 0.22f;
+            bulb.GetComponent<Renderer>().sharedMaterial = MakeMaterial("LampBulb", new Color(1f, 0.83f, 0.52f));
         }
 
-        private static void CreateGoal(float centerX, float z)
+        private static void CreateTree(float x, float z, Material bark, Material leaves)
         {
-            Material goalMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/GoalWhite.mat");
-            CreateGoalPost(new Vector3(centerX - 1.5f, 0.8f, z), goalMaterial, "GoalPostLeft");
-            CreateGoalPost(new Vector3(centerX + 1.5f, 0.8f, z), goalMaterial, "GoalPostRight");
-            CreateGoalPost(new Vector3(centerX, 1.6f, z), goalMaterial, "GoalCrossbar");
+            GameObject stem = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            stem.name = "TreeTrunk";
+            stem.transform.position = new Vector3(x, 1f, z);
+            stem.transform.localScale = new Vector3(0.22f, 1f, 0.22f);
+            stem.GetComponent<Renderer>().sharedMaterial = bark;
+            GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            crown.name = "TreeCrown";
+            crown.transform.position = new Vector3(x, 2.6f, z);
+            crown.transform.localScale = new Vector3(1.5f, 1.8f, 1.5f);
+            crown.GetComponent<Renderer>().sharedMaterial = leaves;
         }
 
-        private static void CreateGoalPost(Vector3 position, Material material, string objectName)
+        private static void CreateJoystick(AliAsan.StreetWalker.StreetWalkerController walker)
         {
-            GameObject post = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            post.name = objectName;
-            post.transform.position = position;
-            post.transform.localScale = objectName == "GoalCrossbar"
-                ? new Vector3(3.1f, 0.12f, 0.12f)
-                : new Vector3(0.12f, 1.6f, 0.12f);
-            post.GetComponent<Renderer>().sharedMaterial = material;
+            GameObject canvasObject = new GameObject("TouchControls", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            Canvas canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+
+            GameObject eventObject = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            eventObject.transform.SetParent(canvasObject.transform, false);
+
+            GameObject baseObject = new GameObject("JoystickBase", typeof(RectTransform), typeof(Image), typeof(AliAsan.StreetWalker.VirtualJoystick));
+            baseObject.transform.SetParent(canvasObject.transform, false);
+            RectTransform baseRect = baseObject.GetComponent<RectTransform>();
+            baseRect.anchorMin = new Vector2(0f, 0f);
+            baseRect.anchorMax = new Vector2(0f, 0f);
+            baseRect.pivot = new Vector2(0.5f, 0.5f);
+            baseRect.anchoredPosition = new Vector2(165f, 165f);
+            baseRect.sizeDelta = new Vector2(230f, 230f);
+            Image baseImage = baseObject.GetComponent<Image>();
+            baseImage.color = new Color(0.08f, 0.1f, 0.13f, 0.48f);
+
+            GameObject knobObject = new GameObject("JoystickHandle", typeof(RectTransform), typeof(Image));
+            knobObject.transform.SetParent(baseObject.transform, false);
+            RectTransform knobRect = knobObject.GetComponent<RectTransform>();
+            knobRect.anchorMin = new Vector2(0.5f, 0.5f);
+            knobRect.anchorMax = new Vector2(0.5f, 0.5f);
+            knobRect.sizeDelta = new Vector2(92f, 92f);
+            knobObject.GetComponent<Image>().color = new Color(0.9f, 0.92f, 0.96f, 0.78f);
+
+            AliAsan.StreetWalker.VirtualJoystick joystick = baseObject.GetComponent<AliAsan.StreetWalker.VirtualJoystick>();
+            joystick.Handle = knobRect;
+            walker.Joystick = joystick;
         }
     }
 }
