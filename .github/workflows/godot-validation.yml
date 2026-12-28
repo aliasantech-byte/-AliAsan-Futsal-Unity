@@ -14,6 +14,7 @@ jobs:
   validate:
     name: Godot 4.3 validation
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,7 +33,7 @@ jobs:
 
       - name: Run game core smoke tests
         run: |
-          ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://Tests/smoke_test.gd
+          timeout 45s ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://Tests/smoke_test.gd --quit-after 10
 
       - name: Launch main scene headlessly
         run: |
