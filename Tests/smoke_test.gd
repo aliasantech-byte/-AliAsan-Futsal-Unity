@@ -5,6 +5,7 @@ var failures: Array[String] = []
 func _initialize() -> void:
 	var state: GameState = GameState.new()
 	state.start_game("employee")
+	_check(state.income_this_month == state.salary, "Initial monthly income should match the selected salary.")
 	_check(state.cash == 0, "New game must start with zero cash.")
 	_check(state.salary == 25000000, "Selected job salary was not loaded.")
 	_check(state.monthly_expenses == 18000000, "Monthly expenses were not loaded.")
@@ -41,6 +42,19 @@ func _initialize() -> void:
 	var turn_result: Dictionary = restored.next_turn()
 	_check(bool(turn_result.get("ok", false)), "Turn processing failed.")
 	_check(restored.month == state.month + 1, "Month did not advance.")
+	_check(int(turn_result.get("salary_income", 0)) == restored.salary, "Fixed-salary job should receive its exact salary.")
+	_check(restored.monthly_cashflow() == restored.income_this_month + restored.passive_income - restored.monthly_expenses - restored.debt_payment, "Monthly cashflow calculation is inconsistent.")
+
+	var freelancer: GameState = GameState.new()
+	freelancer.start_game("freelancer")
+	var freelancer_turn: Dictionary = freelancer.next_turn()
+	var freelance_income: int = int(freelancer_turn.get("salary_income", 0))
+	_check(freelance_income >= int(freelancer.salary * 0.7) and freelance_income <= int(freelancer.salary * 1.3), "Freelancer income must vary within the defined range.")
+	_check(freelancer.income_this_month == freelance_income, "Freelancer monthly income was not stored.")
+	_check(not bool(freelancer.buy_asset("unknown_asset").get("ok", false)), "Unknown assets must not be purchasable.")
+	_check(not bool(freelancer.sell_asset(99).get("ok", false)), "Invalid asset indexes must not be sellable.")
+	_check(not bool(freelancer.take_loan(-100).get("ok", false)), "Invalid loan amounts must be rejected.")
+	_check(not bool(freelancer.donate(1000000).get("ok", false)), "Donation above available cash must be rejected.")
 
 	if failures.is_empty():
 		print("GAME CORE SMOKE TESTS: PASS")
