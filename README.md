@@ -1,41 +1,26 @@
-# AliAsan Street Walker
+# گردش پول | علی آسان
 
-A small 3D third-person walking prototype for Android, built with Unity and C#.
+نسخه آزمایشی بازی آموزشی مدیریت پول و جریان نقدی با Godot 4 و GDScript.
 
-## First prototype
+## وضعیت مهاجرت
+این مخزن قبلاً برای یک نمونه Unity ساخته شده بود. فایل‌های Unity فعلاً حفظ شده‌اند تا چیزی از دست نرود. پروژه Godot در ریشه مخزن قرار گرفته و نقطه شروع آن `project.godot` است.
 
-- A simple city street with sidewalks, buildings, streetlights, and trees.
-- One placeholder human character.
-- Third-person follow camera.
-- On-screen joystick for touch movement, with keyboard controls for testing in the Editor.
+## اجرای نسخه آزمایشی
+1. Godot 4.x را نصب کنید.
+2. در Godot Project Manager گزینه Import را بزنید و فایل `project.godot` را از این مخزن انتخاب کنید.
+3. پروژه را باز کنید و با F6 یا F5 اجرا کنید.
 
-## Project
+## امکانات فعلی نمونه اولیه
+- شروع با ۰ تومان پول نقد
+- شغل نمونه با حقوق و هزینه ماهانه فرضی
+- محاسبه ماهانه جریان نقدی
+- تاس و رخدادهای تصادفی
+- خرید دارایی آموزشی طلا، کسب‌وکار و ملک
+- درآمد غیرفعال از کسب‌وکار و ملک
+- کمک خیریه اختیاری
+- نمایش دفتر مالی و گزارش اتفاقات با اعداد فارسی
 
-- **Engine:** Unity 6.7 LTS (6000.6.12f1)
-- **Target:** Android
-- **Language:** C#
-- **Package ID:** `com.aliasantech.streetwalker`
-- **Orientation:** Landscape
+تمام قیمت‌ها و رخدادها فعلاً فرضی و صرفاً برای آموزش هستند؛ داده‌ها هنوز ذخیره دائمی نمی‌شوند و قوانین کامل چندنفره و مرحله Fast Track در نسخه‌های بعدی اضافه خواهند شد.
 
-## Getting started
-
-1. Install Unity Hub.
-2. Install Unity Editor **6000.6.12f1** with **Android Build Support**, including Android SDK & NDK Tools and OpenJDK.
-3. Clone this repository and open its root folder in Unity Hub.
-4. In Unity, select **Tools → AliAsan → Generate Street Scene**.
-5. Open `Assets/Scenes/Main.unity` and press Play.
-6. Use WASD/arrow keys in the Editor, or the on-screen joystick on a touch device.
-
-The character is currently a simple capsule placeholder, not a finished human model. We will replace it with an animated character after the basic movement and camera are working.
-
-## Android build
-
-Automated Android APK builds will be added after the project is tested in Unity and Unity license activation is configured securely in GitHub Actions. Never commit license files, passwords, or private credentials.
-
-## Repository layout
-
-- `Assets/Scripts/` — character movement and camera scripts
-- `Assets/Editor/` — scene generator
-- `Assets/Scenes/` — generated scene
-- `ProjectSettings/` — Unity project settings
-- `Packages/` — Unity package manifest
+## مسیر توسعه
+مرحله بعدی: صفحه انتخاب شغل و کارت‌های فرصت، قوانین نوبت و حرکت روی صفحه بازی، خرید/فروش دارایی با تغییر قیمت بازار، ذخیره بازی و در نهایت خروجی Android APK.
