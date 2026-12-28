@@ -309,7 +309,9 @@ func _buy_asset(asset_id: String) -> void:
 	_show_game()
 
 func _sell_asset(index: int) -> void:
-	game.sell_asset(index)
+	var result: Dictionary = game.sell_asset(index)
+	if not bool(result.get("ok", false)):
+		game.add_log(str(result.get("message", "فروش انجام نشد.")))
 	_show_game()
 
 func _take_loan() -> void:
@@ -332,9 +334,8 @@ func _toggle_fast_track() -> void:
 	_show_game()
 
 func _save_game() -> void:
-	if SaveManager.save_game(game):
-		game.add_log("بازی با موفقیت ذخیره شد.")
-	else:
+	game.add_log("ذخیره بازی انجام شد.")
+	if not SaveManager.save_game(game):
 		game.add_log("ذخیره بازی ناموفق بود.")
 	_show_game()
 
@@ -342,6 +343,7 @@ func _load_game() -> void:
 	if SaveManager.load_game(game):
 		_show_game()
 	else:
+		game.add_log("بارگذاری ذخیره ناموفق بود یا فایل ذخیره معتبر نیست.")
 		_show_job_selection()
 
 func _button(caption: String, accent: Color) -> Button:
