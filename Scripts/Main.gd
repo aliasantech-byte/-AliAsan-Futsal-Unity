@@ -298,9 +298,9 @@ func _refresh_game() -> void:
 
 func _roll_dice() -> void:
 	var result := game.next_turn()
+	_show_game()
 	if result.get("ok", false):
 		dice_label.text = "🎲 تاس: %s | %s" % [game._fa(str(result["dice"])), result["message"]]
-	_show_game()
 
 func _buy_asset(asset_id: String) -> void:
 	var result := game.buy_asset(asset_id)
