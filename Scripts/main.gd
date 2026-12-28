@@ -159,7 +159,7 @@ func _build_ui() -> void:
 	log_label.add_theme_color_override("default_color", Color("#D9E4F2"))
 	log_wrap.add_child(log_label)
 
-func _stat_card(parent: HBoxContainer, title: String, value: String, accent: Color) -> Label:
+func _stat_card(parent: Control, title: String, value: String, accent: Color) -> Label:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", _panel_style())
