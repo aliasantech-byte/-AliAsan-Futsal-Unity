@@ -1,0 +1,39 @@
+name: Godot validation and smoke tests
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Godot 4.3 validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.3
+        run: |
+          curl -L --fail --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip \
+            -o godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.3-stable_linux.x86_64
+
+      - name: Import project and register global scripts
+        run: |
+          ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+
+      - name: Run game core smoke tests
+        run: |
+          ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://Tests/smoke_test.gd
+
+      - name: Launch main scene headlessly
+        run: |
+          ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3
