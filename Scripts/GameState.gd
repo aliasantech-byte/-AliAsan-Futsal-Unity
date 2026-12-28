@@ -23,7 +23,10 @@ func _init() -> void:
 	rng.randomize()
 
 func start_game(selected_job: String) -> void:
-	var job: Dictionary = BoardData.JOBS.get(selected_job, BoardData.JOBS["employee"])
+	if not BoardData.JOBS.has(selected_job):
+		add_log("شغل انتخاب‌شده معتبر نیست.")
+		return
+	var job: Dictionary = BoardData.JOBS[selected_job]
 	job_id = selected_job
 	salary = int(job["salary"])
 	income_this_month = salary
@@ -178,8 +181,11 @@ func _update_market() -> void:
 		assets[i] = asset
 
 func market_price(asset_id: String) -> int:
-	var data: Dictionary = BoardData.ASSETS.get(asset_id, {})
-	return int(market_prices.get(asset_id, int(data.get("price", 0))))
+	if not BoardData.ASSETS.has(asset_id):
+		return 0
+	var data: Dictionary = BoardData.ASSETS[asset_id]
+	var base_price: int = int(data["price"])
+	return maxi(100000, int(market_prices.get(asset_id, base_price)))
 
 func _update_loans() -> void:
 	debt_payment = 0
@@ -242,9 +248,15 @@ func load_from(path: String = "user://game_save.cfg") -> bool:
 	var config := ConfigFile.new()
 	if config.load(path) != OK:
 		return false
-	month = int(config.get_value("game", "month", 1))
+	var loaded_job_id := str(config.get_value("game", "job_id", ""))
+	if not BoardData.JOBS.has(loaded_job_id):
+		return false
+	var loaded_month := int(config.get_value("game", "month", 1))
+	if loaded_month < 1:
+		return false
+	month = loaded_month
 	cash = int(config.get_value("game", "cash", 0))
-	job_id = str(config.get_value("game", "job_id", ""))
+	job_id = loaded_job_id
 	salary = int(config.get_value("game", "salary", 0))
 	income_this_month = int(config.get_value("game", "income_this_month", salary))
 	monthly_expenses = int(config.get_value("game", "monthly_expenses", 0))
