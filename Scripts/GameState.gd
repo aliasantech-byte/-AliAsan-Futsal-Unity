@@ -13,6 +13,7 @@ var board_position: int = 0
 var fast_track_unlocked: bool = false
 var on_fast_track: bool = false
 var assets: Array[Dictionary] = []
+var market_prices: Dictionary = {}
 var loans: Array[Dictionary] = []
 var logs: Array[String] = []
 var rng := RandomNumberGenerator.new()
@@ -34,6 +35,9 @@ func start_game(selected_job: String) -> void:
 	fast_track_unlocked = false
 	on_fast_track = false
 	assets.clear()
+	market_prices.clear()
+	for asset_id in BoardData.ASSETS.keys():
+		market_prices[asset_id] = int(BoardData.ASSETS[asset_id]["price"])
 	loans.clear()
 	logs.clear()
 	add_log("بازی با شغل «%s» و موجودی صفر تومان آغاز شد." % job["title"])
@@ -116,7 +120,7 @@ func buy_asset(asset_id: String) -> Dictionary:
 	var data: Dictionary = BoardData.ASSETS[asset_id]
 	if asset_id in ["fast_business", "commercial"] and not fast_track_unlocked:
 		return {"ok": false, "message": "این فرصت پس از ورود به مرحله دوم باز می‌شود."}
-	var price := int(data["price"])
+	var price := market_price(asset_id)
 	if cash < price:
 		return {"ok": false, "message": "موجودی برای این خرید کافی نیست."}
 	cash -= price
@@ -155,13 +159,20 @@ func donate(amount: int) -> Dictionary:
 	return {"ok": true, "message": "کمک ثبت شد."}
 
 func _update_market() -> void:
+	for asset_id in BoardData.ASSETS.keys():
+		var data: Dictionary = BoardData.ASSETS[asset_id]
+		var volatility := float(data["volatility"])
+		var current := int(market_prices.get(asset_id, int(data["price"])))
+		var change := rng.randf_range(-volatility, volatility)
+		market_prices[asset_id] = max(100000, int(round(float(current) * (1.0 + change))))
 	for i in range(assets.size()):
 		var asset: Dictionary = assets[i]
-		var volatility := float(asset["volatility"])
-		var change := rng.randf_range(-volatility, volatility)
-		var new_value := max(100000, int(round(float(asset["value"]) * (1.0 + change))))
-		asset["value"] = new_value
+		asset["value"] = market_price(str(asset["id"]))
 		assets[i] = asset
+
+func market_price(asset_id: String) -> int:
+	var data: Dictionary = BoardData.ASSETS.get(asset_id, {})
+	return int(market_prices.get(asset_id, int(data.get("price", 0))))
 
 func _update_loans() -> void:
 	debt_payment = 0
@@ -214,6 +225,7 @@ func save_to(path: String = "user://game_save.cfg") -> bool:
 	config.set_value("game", "fast_track_unlocked", fast_track_unlocked)
 	config.set_value("game", "on_fast_track", on_fast_track)
 	config.set_value("game", "assets", assets)
+	config.set_value("game", "market_prices", market_prices)
 	config.set_value("game", "loans", loans)
 	config.set_value("game", "logs", logs)
 	return config.save(path) == OK
@@ -237,6 +249,10 @@ func load_from(path: String = "user://game_save.cfg") -> bool:
 	for item in config.get_value("game", "assets", []):
 		if item is Dictionary:
 			assets.append(item)
+	market_prices = config.get_value("game", "market_prices", {})
+	if market_prices.is_empty():
+		for asset_id in BoardData.ASSETS.keys():
+			market_prices[asset_id] = int(BoardData.ASSETS[asset_id]["price"])
 	loans.clear()
 	for item in config.get_value("game", "loans", []):
 		if item is Dictionary:
