@@ -1,4 +1,4 @@
-# Unity generated folders
+# Unity generated
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
@@ -6,11 +6,6 @@
 [Bb]uilds/
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
-
-# IDE
-.vs/
-.vscode/
-.idea/
 *.csproj
 *.sln
 *.suo
@@ -19,17 +14,23 @@
 *.pidb
 *.booproj
 *.svd
+[Aa]ssets/**/[Aa]ssetStoreTools*
+sysinfo.txt
 
-# OS
+# Godot generated
+.godot/
+.export/
+export.cfg
+
+# IDE and OS
+.vs/
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
 Desktop.ini
 
-# Unity generated
-[Aa]ssets/**/[Aa]ssetStoreTools*
-sysinfo.txt
-
-# Sensitive license / credentials
+# Sensitive credentials
 *.ulf
 *.lic
 .env
