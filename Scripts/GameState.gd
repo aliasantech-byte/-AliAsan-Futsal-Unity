@@ -72,7 +72,7 @@ func _resolve_tile(tile: Dictionary) -> String:
 		"opportunity":
 			return "فرصت خرید در دسترس است؛ از بخش بازار بررسی کن."
 		"expense":
-			var amount := rng.randi_range(1000000, 4500000)
+			var amount: int = rng.randi_range(1000000, 4500000)
 			cash -= amount
 			return "هزینه غیرمنتظره %s پرداخت شد." % money(amount)
 		"market":
@@ -80,7 +80,7 @@ func _resolve_tile(tile: Dictionary) -> String:
 		"charity":
 			return "در صورت تمایل از بخش کمک اجتماعی مشارکت کن."
 		"event":
-			var event_id := rng.randi_range(0, 3)
+			var event_id: int = rng.randi_range(0, 3)
 			match event_id:
 				0:
 					var bonus := 3000000
@@ -126,6 +126,7 @@ func buy_asset(asset_id: String) -> Dictionary:
 	cash -= price
 	assets.append({"id":asset_id, "title":data["title"], "category":data["category"], "value":price, "income":int(data["income"]), "volatility":float(data["volatility"])})
 	_recalculate_passive()
+	_check_fast_track()
 	add_log("دارایی «%s» به مبلغ %s خریداری شد." % [data["title"], money(price)])
 	return {"ok": true, "message": "خرید انجام شد."}
 
@@ -164,7 +165,7 @@ func _update_market() -> void:
 		var volatility := float(data["volatility"])
 		var current := int(market_prices.get(asset_id, int(data["price"])))
 		var change := rng.randf_range(-volatility, volatility)
-		market_prices[asset_id] = max(100000, int(round(float(current) * (1.0 + change))))
+		market_prices[asset_id] = maxi(100000, int(round(float(current) * (1.0 + change))))
 	for i in range(assets.size()):
 		var asset: Dictionary = assets[i]
 		asset["value"] = market_price(str(asset["id"]))
@@ -181,15 +182,15 @@ func _update_loans() -> void:
 		var balance := int(loan["balance"])
 		var payment := int(loan["payment"])
 		if balance > 0:
-			var paid := min(balance, payment)
+			var paid: int = mini(balance, payment)
 			loan["balance"] = balance - paid
-			debt = max(0, debt - paid)
+			debt = maxi(0, debt - paid)
 			loans[i] = loan
 	var remaining: Array[Dictionary] = []
 	for loan in loans:
 		if int(loan["balance"]) > 0:
 			remaining.append(loan)
-			debt_payment += min(int(loan["payment"]), int(loan["balance"]))
+			debt_payment += mini(int(loan["payment"]), int(loan["balance"]))
 	loans = remaining
 
 func _recalculate_passive() -> void:
