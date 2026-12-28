@@ -164,6 +164,7 @@ func _update_market() -> void:
 		assets[i] = asset
 
 func _update_loans() -> void:
+	debt_payment = 0
 	for i in range(loans.size()):
 		var loan: Dictionary = loans[i]
 		var balance := int(loan["balance"])
@@ -173,14 +174,12 @@ func _update_loans() -> void:
 			loan["balance"] = balance - paid
 			debt = max(0, debt - paid)
 			loans[i] = loan
-	if loans.size() > 0:
-		var remaining: Array[Dictionary] = []
-		debt_payment = 0
-		for loan in loans:
-			if int(loan["balance"]) > 0:
-				remaining.append(loan)
-				debt_payment += min(int(loan["payment"]), int(loan["balance"]))
-		loans = remaining
+	var remaining: Array[Dictionary] = []
+	for loan in loans:
+		if int(loan["balance"]) > 0:
+			remaining.append(loan)
+			debt_payment += min(int(loan["payment"]), int(loan["balance"]))
+	loans = remaining
 
 func _recalculate_passive() -> void:
 	passive_income = 0
@@ -234,9 +233,17 @@ func load_from(path: String = "user://game_save.cfg") -> bool:
 	board_position = int(config.get_value("game", "board_position", 0))
 	fast_track_unlocked = bool(config.get_value("game", "fast_track_unlocked", false))
 	on_fast_track = bool(config.get_value("game", "on_fast_track", false))
-	assets = config.get_value("game", "assets", [])
-	loans = config.get_value("game", "loans", [])
-	logs = config.get_value("game", "logs", [])
+	assets.clear()
+	for item in config.get_value("game", "assets", []):
+		if item is Dictionary:
+			assets.append(item)
+	loans.clear()
+	for item in config.get_value("game", "loans", []):
+		if item is Dictionary:
+			loans.append(item)
+	logs.clear()
+	for item in config.get_value("game", "logs", []):
+		logs.append(str(item))
 	return not job_id.is_empty()
 
 func add_log(message: String) -> void:
