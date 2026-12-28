@@ -3,12 +3,20 @@ extends SceneTree
 var failures: Array[String] = []
 
 func _initialize() -> void:
+	var invalid_job: GameState = GameState.new()
+	invalid_job.start_game("not-a-real-job")
+	_check(invalid_job.job_id.is_empty(), "Unknown jobs must not start a game.")
+
 	var state: GameState = GameState.new()
 	state.start_game("employee")
 	_check(state.income_this_month == state.salary, "Initial monthly income should match the selected salary.")
 	_check(state.cash == 0, "New game must start with zero cash.")
 	_check(state.salary == 25000000, "Selected job salary was not loaded.")
 	_check(state.monthly_expenses == 18000000, "Monthly expenses were not loaded.")
+	_check(state.monthly_cashflow() == 7000000, "Initial monthly cashflow is incorrect.")
+	state.market_prices["gold"] = -500
+	_check(state.market_price("gold") == 100000, "Market prices must respect the minimum safe price.")
+	state.market_prices["gold"] = int(BoardData.ASSETS["gold"]["price"])
 
 	state.cash = 200000000
 	var purchase: Dictionary = state.buy_asset("property")
@@ -38,6 +46,8 @@ func _initialize() -> void:
 	_check(restored.debt == state.debt, "Loaded debt does not match saved debt.")
 	_check(restored.job_id == state.job_id, "Loaded job does not match saved job.")
 	_check(restored.fast_track_unlocked, "Fast Track state was not preserved.")
+	_check(restored.income_this_month == state.income_this_month, "Monthly income was not preserved by save/load.")
+	_check(restored.assets.size() == state.assets.size(), "Owned assets were not preserved by save/load.")
 
 	var turn_result: Dictionary = restored.next_turn()
 	_check(bool(turn_result.get("ok", false)), "Turn processing failed.")
