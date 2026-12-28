@@ -1,38 +1,28 @@
-name: Build Android APK
+name: Validate Godot Project
 
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-android:
-    name: Build Street Walker APK
+  validate:
+    name: Godot 4.3 project validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          lfs: true
 
-      - name: Build Android APK with Unity
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      - name: Set up Godot 4.3
+        uses: chickensoft-games/setup-godot@v1
         with:
-          unityVersion: auto
-          targetPlatform: Android
-          androidExportType: androidPackage
-          buildMethod: AliAsan.StreetWalker.Editor.StreetWalkerCiBuild.BuildAndroid
-          buildsPath: build
+          version: 4.3
+          use-dotnet: false
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: AliAsan-StreetWalker-APK
-          path: build/Android/AliAsanStreetWalker.apk
-          if-no-files-found: error
-          retention-days: 7
+      - name: Import and validate project
+        run: godot --headless --editor --path . --quit
