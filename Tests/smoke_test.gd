@@ -54,6 +54,7 @@ func _initialize() -> void:
 	_check(not bool(freelancer.buy_asset("unknown_asset").get("ok", false)), "Unknown assets must not be purchasable.")
 	_check(not bool(freelancer.sell_asset(99).get("ok", false)), "Invalid asset indexes must not be sellable.")
 	_check(not bool(freelancer.take_loan(-100).get("ok", false)), "Invalid loan amounts must be rejected.")
+	freelancer.cash = 0
 	_check(not bool(freelancer.donate(1000000).get("ok", false)), "Donation above available cash must be rejected.")
 
 	if failures.is_empty():
