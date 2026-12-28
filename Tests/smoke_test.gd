@@ -1,9 +1,6 @@
 extends SceneTree
 
 func _initialize() -> void:
-	call_deferred("_run_tests")
-
-func _run_tests() -> void:
 	var state := GameState.new()
 	state.start_game("employee")
 	assert(state.cash == 0, "New game must start with zero cash.")
