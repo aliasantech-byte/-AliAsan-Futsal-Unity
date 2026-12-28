@@ -14,13 +14,14 @@ jobs:
   validate:
     name: Godot 4.3 validation
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Download Godot 4.3
         run: |
+          set -euo pipefail
           curl -L --fail --retry 3 \
             https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip \
             -o godot.zip
@@ -29,12 +30,31 @@ jobs:
 
       - name: Import project and register global scripts
         run: |
-          ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+          set -euo pipefail
+          GODOT=./godot-bin/Godot_v4.3-stable_linux.x86_64
+          "$GODOT" --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -Eiq 'SCRIPT ERROR|Parse Error|ERROR:' godot-import.log; then
+            echo "Godot reported errors during project import."
+            exit 1
+          fi
 
       - name: Run game core smoke tests
         run: |
-          timeout 45s ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://Tests/smoke_test.gd --quit-after 10
+          set -euo pipefail
+          GODOT=./godot-bin/Godot_v4.3-stable_linux.x86_64
+          timeout 45s "$GODOT" --headless --path . --script res://Tests/smoke_test.gd 2>&1 | tee godot-smoke.log
+          if grep -Eiq 'SCRIPT ERROR|Parse Error|SMOKE TEST FAILED|ERROR:' godot-smoke.log; then
+            echo "Godot smoke tests reported errors."
+            exit 1
+          fi
+          grep -q 'GAME CORE SMOKE TESTS: PASS' godot-smoke.log
 
       - name: Launch main scene headlessly
         run: |
-          ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3
+          set -euo pipefail
+          GODOT=./godot-bin/Godot_v4.3-stable_linux.x86_64
+          timeout 20s "$GODOT" --headless --path . --quit-after 3 2>&1 | tee godot-scene.log
+          if grep -Eiq 'SCRIPT ERROR|Parse Error|ERROR:' godot-scene.log; then
+            echo "Main scene reported script or runtime errors."
+            exit 1
+          fi
