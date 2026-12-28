@@ -1,0 +1,266 @@
+class_name GameState
+extends RefCounted
+
+var month: int = 0
+var cash: int = 0
+var job_id: String = ""
+var salary: int = 0
+var monthly_expenses: int = 0
+var passive_income: int = 0
+var debt: int = 0
+var debt_payment: int = 0
+var board_position: int = 0
+var fast_track_unlocked: bool = false
+var on_fast_track: bool = false
+var assets: Array[Dictionary] = []
+var loans: Array[Dictionary] = []
+var logs: Array[String] = []
+var rng := RandomNumberGenerator.new()
+
+func _init() -> void:
+	rng.randomize()
+
+func start_game(selected_job: String) -> void:
+	var job: Dictionary = BoardData.JOBS.get(selected_job, BoardData.JOBS["employee"])
+	job_id = selected_job
+	salary = int(job["salary"])
+	monthly_expenses = int(job["expenses"])
+	cash = 0
+	month = 1
+	debt = 0
+	debt_payment = 0
+	passive_income = 0
+	board_position = 0
+	fast_track_unlocked = false
+	on_fast_track = false
+	assets.clear()
+	loans.clear()
+	logs.clear()
+	add_log("بازی با شغل «%s» و موجودی صفر تومان آغاز شد." % job["title"])
+
+func next_turn() -> Dictionary:
+	if job_id.is_empty():
+		return {"ok": false, "message": "ابتدا شغل خود را انتخاب کن."}
+	month += 1
+	var before := cash
+	var earned := salary + passive_income
+	cash += earned - monthly_expenses - debt_payment
+	var dice := rng.randi_range(1, 6)
+	var board_size := BoardData.BOARD.size() if not on_fast_track else 12
+	board_position = (board_position + dice) % board_size
+	var tile: Dictionary
+	if on_fast_track:
+		tile = _fast_tile(board_position)
+	else:
+		tile = BoardData.BOARD[board_position]
+	var event_message := _resolve_tile(tile)
+	_update_market()
+	_update_loans()
+	_check_fast_track()
+	var result := "ماه %s | تاس %s | خانه: %s | %s" % [_fa(str(month)), _fa(str(dice)), tile["title"], event_message]
+	add_log(result)
+	return {"ok": true, "dice": dice, "tile": tile, "message": result, "cash_delta": cash - before}
+
+func _resolve_tile(tile: Dictionary) -> String:
+	match tile["type"]:
+		"salary":
+			return "حقوق و درآمد ماهانه محاسبه شد."
+		"opportunity":
+			return "فرصت خرید در دسترس است؛ از بخش بازار بررسی کن."
+		"expense":
+			var amount := rng.randi_range(1000000, 4500000)
+			cash -= amount
+			return "هزینه غیرمنتظره %s پرداخت شد." % money(amount)
+		"market":
+			return "قیمت دارایی‌ها به‌روزرسانی شد."
+		"charity":
+			return "در صورت تمایل از بخش کمک اجتماعی مشارکت کن."
+		"event":
+			var event_id := rng.randi_range(0, 3)
+			match event_id:
+				0:
+					var bonus := 3000000
+					cash += bonus
+					return "پاداش پروژه جانبی %s دریافت شد." % money(bonus)
+				1:
+					var cost := 2000000
+					cash -= cost
+					return "هزینه خدمات %s پرداخت شد." % money(cost)
+				2:
+					monthly_expenses += 500000
+					return "هزینه ماهانه در بازی ۵۰۰ هزار تومان افزایش یافت."
+				_:
+					return "این ماه اتفاق ویژه‌ای رخ نداد."
+	return "خانه بازی انجام شد."
+
+func _fast_tile(position: int) -> Dictionary:
+	var tiles := [
+		{"type":"opportunity","title":"سرمایه‌گذاری بزرگ","description":"فرصت‌های مرحله توسعه."},
+		{"type":"event","title":"رشد کسب‌وکار","description":"اتفاق ویژه مرحله دوم."},
+		{"type":"market","title":"بازار بزرگ","description":"به‌روزرسانی بازار."},
+		{"type":"charity","title":"اثر اجتماعی","description":"کمک اجتماعی اختیاری."},
+		{"type":"expense","title":"هزینه توسعه","description":"هزینه مرحله توسعه."},
+		{"type":"opportunity","title":"فرصت تجاری","description":"فرصت سرمایه‌گذاری بزرگ."},
+		{"type":"event","title":"قرارداد تازه","description":"اتفاق مرحله دوم."},
+		{"type":"market","title":"بازار بزرگ","description":"به‌روزرسانی بازار."},
+		{"type":"salary","title":"درآمد دارایی‌ها","description":"درآمد ماهانه."},
+		{"type":"opportunity","title":"طرح توسعه","description":"فرصت جدید."},
+		{"type":"charity","title":"اثر اجتماعی","description":"کمک اجتماعی اختیاری."},
+		{"type":"event","title":"اتفاق ویژه","description":"اتفاق مرحله دوم."}
+	]
+	return tiles[position % tiles.size()]
+
+func buy_asset(asset_id: String) -> Dictionary:
+	if not BoardData.ASSETS.has(asset_id):
+		return {"ok": false, "message": "این دارایی تعریف نشده است."}
+	var data: Dictionary = BoardData.ASSETS[asset_id]
+	if asset_id in ["fast_business", "commercial"] and not fast_track_unlocked:
+		return {"ok": false, "message": "این فرصت پس از ورود به مرحله دوم باز می‌شود."}
+	var price := int(data["price"])
+	if cash < price:
+		return {"ok": false, "message": "موجودی برای این خرید کافی نیست."}
+	cash -= price
+	assets.append({"id":asset_id, "title":data["title"], "category":data["category"], "value":price, "income":int(data["income"]), "volatility":float(data["volatility"])})
+	_recalculate_passive()
+	add_log("دارایی «%s» به مبلغ %s خریداری شد." % [data["title"], money(price)])
+	return {"ok": true, "message": "خرید انجام شد."}
+
+func sell_asset(index: int) -> Dictionary:
+	if index < 0 or index >= assets.size():
+		return {"ok": false, "message": "دارایی انتخاب‌شده پیدا نشد."}
+	var asset: Dictionary = assets[index]
+	var proceeds := int(asset["value"])
+	cash += proceeds
+	assets.remove_at(index)
+	_recalculate_passive()
+	add_log("دارایی «%s» به مبلغ %s فروخته شد." % [asset["title"], money(proceeds)])
+	return {"ok": true, "message": "فروش انجام شد."}
+
+func take_loan(amount: int) -> Dictionary:
+	if amount <= 0 or amount > max(1000000, salary * 2):
+		return {"ok": false, "message": "مبلغ وام باید مثبت و حداکثر دو برابر حقوق ماهانه باشد."}
+	cash += amount
+	var payment := int(ceil(float(amount) * 0.12))
+	loans.append({"balance":amount, "payment":payment})
+	debt += amount
+	debt_payment += payment
+	add_log("وام آموزشی %s ثبت شد؛ قسط ماهانه %s." % [money(amount), money(payment)])
+	return {"ok": true, "message": "وام ثبت شد."}
+
+func donate(amount: int) -> Dictionary:
+	if amount <= 0 or cash < amount:
+		return {"ok": false, "message": "موجودی برای این کمک کافی نیست."}
+	cash -= amount
+	add_log("کمک اجتماعی اختیاری به مبلغ %s ثبت شد." % money(amount))
+	return {"ok": true, "message": "کمک ثبت شد."}
+
+func _update_market() -> void:
+	for i in range(assets.size()):
+		var asset: Dictionary = assets[i]
+		var volatility := float(asset["volatility"])
+		var change := rng.randf_range(-volatility, volatility)
+		var new_value := max(100000, int(round(float(asset["value"]) * (1.0 + change))))
+		asset["value"] = new_value
+		assets[i] = asset
+
+func _update_loans() -> void:
+	for i in range(loans.size()):
+		var loan: Dictionary = loans[i]
+		var balance := int(loan["balance"])
+		var payment := int(loan["payment"])
+		if balance > 0:
+			var paid := min(balance, payment)
+			loan["balance"] = balance - paid
+			debt = max(0, debt - paid)
+			loans[i] = loan
+	if loans.size() > 0:
+		var remaining: Array[Dictionary] = []
+		debt_payment = 0
+		for loan in loans:
+			if int(loan["balance"]) > 0:
+				remaining.append(loan)
+				debt_payment += min(int(loan["payment"]), int(loan["balance"]))
+		loans = remaining
+
+func _recalculate_passive() -> void:
+	passive_income = 0
+	for asset in assets:
+		passive_income += int(asset["income"])
+
+func _check_fast_track() -> void:
+	if not fast_track_unlocked and passive_income >= monthly_expenses:
+		fast_track_unlocked = true
+		add_log("مرحله دوم باز شد؛ درآمد غیرفعال به هزینه ماهانه رسیده است.")
+
+func net_worth() -> int:
+	var total := cash - debt
+	for asset in assets:
+		total += int(asset["value"])
+	return total
+
+func monthly_cashflow() -> int:
+	return salary + passive_income - monthly_expenses - debt_payment
+
+func save_to(path: String = "user://game_save.cfg") -> bool:
+	var config := ConfigFile.new()
+	config.set_value("game", "month", month)
+	config.set_value("game", "cash", cash)
+	config.set_value("game", "job_id", job_id)
+	config.set_value("game", "salary", salary)
+	config.set_value("game", "monthly_expenses", monthly_expenses)
+	config.set_value("game", "passive_income", passive_income)
+	config.set_value("game", "debt", debt)
+	config.set_value("game", "debt_payment", debt_payment)
+	config.set_value("game", "board_position", board_position)
+	config.set_value("game", "fast_track_unlocked", fast_track_unlocked)
+	config.set_value("game", "on_fast_track", on_fast_track)
+	config.set_value("game", "assets", assets)
+	config.set_value("game", "loans", loans)
+	config.set_value("game", "logs", logs)
+	return config.save(path) == OK
+
+func load_from(path: String = "user://game_save.cfg") -> bool:
+	var config := ConfigFile.new()
+	if config.load(path) != OK:
+		return false
+	month = int(config.get_value("game", "month", 1))
+	cash = int(config.get_value("game", "cash", 0))
+	job_id = str(config.get_value("game", "job_id", ""))
+	salary = int(config.get_value("game", "salary", 0))
+	monthly_expenses = int(config.get_value("game", "monthly_expenses", 0))
+	passive_income = int(config.get_value("game", "passive_income", 0))
+	debt = int(config.get_value("game", "debt", 0))
+	debt_payment = int(config.get_value("game", "debt_payment", 0))
+	board_position = int(config.get_value("game", "board_position", 0))
+	fast_track_unlocked = bool(config.get_value("game", "fast_track_unlocked", false))
+	on_fast_track = bool(config.get_value("game", "on_fast_track", false))
+	assets = config.get_value("game", "assets", [])
+	loans = config.get_value("game", "loans", [])
+	logs = config.get_value("game", "logs", [])
+	return not job_id.is_empty()
+
+func add_log(message: String) -> void:
+	logs.push_front(message)
+	if logs.size() > 12:
+		logs.resize(12)
+
+func money(amount: int) -> String:
+	return _fa("%s تومان" % _group_number(amount))
+
+func _group_number(number: int) -> String:
+	var raw := str(abs(number))
+	var result := ""
+	for i in range(raw.length()):
+		if i > 0 and (raw.length() - i) % 3 == 0:
+			result += "٬"
+		result += raw[i]
+	return ("-" if number < 0 else "") + result
+
+func _fa(value: String) -> String:
+	var western := "0123456789"
+	var persian := "۰۱۲۳۴۵۶۷۸۹"
+	var output := ""
+	for character in value:
+		var index := western.find(character)
+		output += persian[index] if index >= 0 else character
+	return output
