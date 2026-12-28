@@ -5,6 +5,7 @@ var month: int = 0
 var cash: int = 0
 var job_id: String = ""
 var salary: int = 0
+var income_this_month: int = 0
 var monthly_expenses: int = 0
 var passive_income: int = 0
 var debt: int = 0
@@ -25,6 +26,7 @@ func start_game(selected_job: String) -> void:
 	var job: Dictionary = BoardData.JOBS.get(selected_job, BoardData.JOBS["employee"])
 	job_id = selected_job
 	salary = int(job["salary"])
+	income_this_month = salary
 	monthly_expenses = int(job["expenses"])
 	cash = 0
 	month = 1
@@ -46,8 +48,12 @@ func next_turn() -> Dictionary:
 	if job_id.is_empty():
 		return {"ok": false, "message": "ابتدا شغل خود را انتخاب کن."}
 	month += 1
-	var before := cash
-	var earned := salary + passive_income
+		var before := cash
+	var earned_salary: int = salary
+	if job_id == "freelancer":
+		earned_salary = rng.randi_range(int(salary * 0.7), int(salary * 1.3))
+	income_this_month = earned_salary
+	var earned: int = income_this_month + passive_income
 	cash += earned - monthly_expenses - debt_payment
 	var dice := rng.randi_range(1, 6)
 	var board_size := BoardData.BOARD.size() if not on_fast_track else 12
@@ -63,7 +69,7 @@ func next_turn() -> Dictionary:
 	_check_fast_track()
 	var result := "ماه %s | تاس %s | خانه: %s | %s" % [_fa(str(month)), _fa(str(dice)), tile["title"], event_message]
 	add_log(result)
-	return {"ok": true, "dice": dice, "tile": tile, "message": result, "cash_delta": cash - before}
+	return {"ok": true, "dice": dice, "tile": tile, "message": result, "salary_income": income_this_month, "cash_delta": cash - before}
 
 func _resolve_tile(tile: Dictionary) -> String:
 	match tile["type"]:
@@ -210,7 +216,7 @@ func net_worth() -> int:
 	return total
 
 func monthly_cashflow() -> int:
-	return salary + passive_income - monthly_expenses - debt_payment
+	return income_this_month + passive_income - monthly_expenses - debt_payment
 
 func save_to(path: String = "user://game_save.cfg") -> bool:
 	var config := ConfigFile.new()
@@ -218,6 +224,7 @@ func save_to(path: String = "user://game_save.cfg") -> bool:
 	config.set_value("game", "cash", cash)
 	config.set_value("game", "job_id", job_id)
 	config.set_value("game", "salary", salary)
+	config.set_value("game", "income_this_month", income_this_month)
 	config.set_value("game", "monthly_expenses", monthly_expenses)
 	config.set_value("game", "passive_income", passive_income)
 	config.set_value("game", "debt", debt)
@@ -239,6 +246,7 @@ func load_from(path: String = "user://game_save.cfg") -> bool:
 	cash = int(config.get_value("game", "cash", 0))
 	job_id = str(config.get_value("game", "job_id", ""))
 	salary = int(config.get_value("game", "salary", 0))
+	income_this_month = int(config.get_value("game", "income_this_month", salary))
 	monthly_expenses = int(config.get_value("game", "monthly_expenses", 0))
 	passive_income = int(config.get_value("game", "passive_income", 0))
 	debt = int(config.get_value("game", "debt", 0))
