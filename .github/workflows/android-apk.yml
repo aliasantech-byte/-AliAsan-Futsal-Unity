@@ -64,6 +64,8 @@ jobs:
         run: |
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/gardesh-pool-debug.apk
+          test -s build/gardesh-pool-debug.apk
+          file build/gardesh-pool-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
