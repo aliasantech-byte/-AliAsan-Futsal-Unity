@@ -48,7 +48,7 @@ func next_turn() -> Dictionary:
 	if job_id.is_empty():
 		return {"ok": false, "message": "ابتدا شغل خود را انتخاب کن."}
 	month += 1
-		var before := cash
+	var before: int = cash
 	var earned_salary: int = salary
 	if job_id == "freelancer":
 		earned_salary = rng.randi_range(int(salary * 0.7), int(salary * 1.3))
@@ -67,7 +67,7 @@ func next_turn() -> Dictionary:
 	_update_market()
 	_update_loans()
 	_check_fast_track()
-	var result := "ماه %s | تاس %s | خانه: %s | %s" % [_fa(str(month)), _fa(str(dice)), tile["title"], event_message]
+	var result := "ماه %s | درآمد %s | تاس %s | خانه: %s | %s" % [_fa(str(month)), money(income_this_month), _fa(str(dice)), tile["title"], event_message]
 	add_log(result)
 	return {"ok": true, "dice": dice, "tile": tile, "message": result, "salary_income": income_this_month, "cash_delta": cash - before}
 
