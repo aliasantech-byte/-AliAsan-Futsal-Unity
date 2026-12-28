@@ -135,9 +135,11 @@ func _build_stats() -> void:
 	stats.add_theme_constant_override("v_separation", 8)
 	page.add_child(stats)
 	_add_stat(stats, "پول نقد", "cash", GREEN)
+	_add_stat(stats, "حقوق این ماه", "salary", BLUE)
 	_add_stat(stats, "درآمد غیرفعال", "passive", BLUE)
 	_add_stat(stats, "جریان نقدی ماهانه", "flow", GOLD)
 	_add_stat(stats, "ارزش خالص", "net", TEXT)
+	_add_stat(stats, "ارزش دارایی‌ها", "asset_value", GOLD)
 	_add_stat(stats, "بدهی باقی‌مانده", "debt", RED)
 	_add_stat(stats, "هزینه ماهانه", "expenses", MUTED)
 
@@ -170,7 +172,7 @@ func _build_board() -> void:
 	board_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(board_status)
 	board_grid = GridContainer.new()
-	board_grid.columns = 4
+	board_grid.columns = 3
 	board_grid.add_theme_constant_override("h_separation", 6)
 	board_grid.add_theme_constant_override("v_separation", 6)
 	box.add_child(board_grid)
@@ -197,7 +199,9 @@ func _refresh_board() -> void:
 		tile_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile_button.add_theme_font_size_override("font_size", 12)
 		tile_button.add_theme_color_override("font_color", Color("#102033") if is_here else TEXT)
-		tile_button.add_theme_stylebox_override("normal", _panel_style(GOLD if is_here else PANEL_ALT, 9))
+		var tile_color := GOLD if is_here else _tile_color(str(tile["type"]))
+		tile_button.add_theme_stylebox_override("normal", _panel_style(tile_color, 9))
+		tile_button.add_theme_stylebox_override("disabled", _panel_style(tile_color, 9))
 		tile_button.disabled = true
 		board_grid.add_child(tile_button)
 	board_status.text = "مهره روی خانه %s از %s قرار دارد. %s" % [game._fa(str(game.board_position + 1)), game._fa(str(tiles.size())), "مرحله توسعه" if game.on_fast_track else "مسیر اصلی"]
@@ -283,9 +287,11 @@ func _refresh_game() -> void:
 	if job_page:
 		return
 	stats_labels["cash"].text = game.money(game.cash)
+	stats_labels["salary"].text = game.money(game.income_this_month)
 	stats_labels["passive"].text = game.money(game.passive_income)
 	stats_labels["flow"].text = game.money(game.monthly_cashflow())
 	stats_labels["net"].text = game.money(game.net_worth())
+	stats_labels["asset_value"].text = game.money(_total_asset_value())
 	stats_labels["debt"].text = game.money(game.debt)
 	stats_labels["expenses"].text = game.money(game.monthly_expenses)
 	_refresh_board()
@@ -345,6 +351,28 @@ func _load_game() -> void:
 	else:
 		game.add_log("بارگذاری ذخیره ناموفق بود یا فایل ذخیره معتبر نیست.")
 		_show_job_selection()
+
+
+func _total_asset_value() -> int:
+	var total := 0
+	for asset in game.assets:
+		total += int(asset.get("value", 0))
+	return total
+
+func _tile_color(tile_type: String) -> Color:
+	match tile_type:
+		"salary":
+			return Color("#285A50")
+		"opportunity":
+			return Color("#284E70")
+		"expense":
+			return Color("#70413F")
+		"market":
+			return Color("#65512B")
+		"charity":
+			return Color("#4C426D")
+		_:
+			return PANEL_ALT
 
 func _button(caption: String, accent: Color) -> Button:
 	var button := Button.new()
