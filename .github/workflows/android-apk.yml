@@ -12,17 +12,21 @@ permissions:
 
 jobs:
   validate:
-    name: Godot 4.3 project validation
+    name: Godot 4.3 headless validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Godot 4.3
-        uses: chickensoft-games/setup-godot@v1
-        with:
-          version: 4.3
-          use-dotnet: false
+      - name: Download Godot 4.3
+        run: |
+          curl -L --fail --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip \
+            -o godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.3-stable_linux.x86_64
 
       - name: Import and validate project
-        run: godot --headless --editor --path . --quit
+        run: |
+          ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+          ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3
