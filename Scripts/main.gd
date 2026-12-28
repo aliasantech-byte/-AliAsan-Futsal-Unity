@@ -45,15 +45,24 @@ func _build_ui() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	scroll.add_child(margin)
+
 	var root := VBoxContainer.new()
 	root.layout_direction = Control.LAYOUT_DIRECTION_RTL
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.add_theme_constant_override("separation", 14)
-	root.add_theme_constant_override("margin_left", 24)
-	root.add_theme_constant_override("margin_right", 24)
-	root.add_theme_constant_override("margin_top", 20)
-	root.add_theme_constant_override("margin_bottom", 20)
-	add_child(root)
+	margin.add_child(root)
 
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
@@ -75,15 +84,15 @@ func _build_ui() -> void:
 	subtitle.add_theme_color_override("font_color", Color("#A9B8CC"))
 	root.add_child(subtitle)
 
-	var stats := HBoxContainer.new()
+	var stats := VBoxContainer.new()
 	stats.add_theme_constant_override("separation", 12)
 	root.add_child(stats)
 	cash_label = _stat_card(stats, "پول نقد", "۰ تومان", Color("#25C878"))
 	passive_label = _stat_card(stats, "درآمد غیرفعال", "۰ تومان", Color("#55B7F3"))
 	net_label = _stat_card(stats, "جریان نقدی ماهانه", "۰ تومان", Color("#F5C451"))
 
-	var middle := HBoxContainer.new()
-	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var middle := VBoxContainer.new()
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.add_theme_constant_override("separation", 14)
 	root.add_child(middle)
 
@@ -115,7 +124,7 @@ func _build_ui() -> void:
 	property_button = _market_button(market_box, "خرید ملک اجاره‌ای | ۸۵ میلیون تومان", _buy_property)
 	charity_button = _market_button(market_box, "کمک خیریه | ۲ میلیون تومان", _donate)
 
-	var bottom := HBoxContainer.new()
+	var bottom := VBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 12)
 	root.add_child(bottom)
 	roll_button = Button.new()
@@ -131,7 +140,7 @@ func _build_ui() -> void:
 
 	var log_panel := PanelContainer.new()
 	log_panel.add_theme_stylebox_override("panel", _panel_style())
-	log_panel.custom_minimum_size.y = 105
+	log_panel.custom_minimum_size.y = 150
 	root.add_child(log_panel)
 	var log_wrap := VBoxContainer.new()
 	log_wrap.add_theme_constant_override("separation", 4)
@@ -144,6 +153,7 @@ func _build_ui() -> void:
 	log_label = RichTextLabel.new()
 	log_label.bbcode_enabled = true
 	log_label.fit_content = true
+	log_label.custom_minimum_size.y = 95
 	log_label.scroll_active = true
 	log_label.add_theme_font_size_override("normal_font_size", 14)
 	log_label.add_theme_color_override("default_color", Color("#D9E4F2"))
