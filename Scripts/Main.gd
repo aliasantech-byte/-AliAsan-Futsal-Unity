@@ -241,9 +241,9 @@ func _build_market() -> void:
 	var ids := ["gold", "currency", "fund", "shop", "property", "fast_business", "commercial"]
 	for asset_id in ids:
 		var data: Dictionary = BoardData.ASSETS[asset_id]
-		var locked := asset_id in ["fast_business", "commercial"] and not game.fast_track_unlocked
+		var locked: bool = asset_id in ["fast_business", "commercial"] and not game.fast_track_unlocked
 		var button := _button("%s | %s | درآمد ماهانه %s" % [data["title"], game.money(game.market_price(asset_id)), game.money(int(data["income"]))], BLUE)
-		button.disabled = locked or game.cash < int(data["price"])
+		button.disabled = locked or game.cash < game.market_price(asset_id)
 		button.pressed.connect(_buy_asset.bind(asset_id))
 		market_container.add_child(button)
 
@@ -313,7 +313,7 @@ func _sell_asset(index: int) -> void:
 	_show_game()
 
 func _take_loan() -> void:
-	var amount := max(1000000, int(game.salary / 2))
+	var amount: int = maxi(1000000, int(game.salary / 2))
 	var result := game.take_loan(amount)
 	if not result["ok"]:
 		game.add_log(result["message"])
