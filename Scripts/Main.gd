@@ -242,7 +242,7 @@ func _build_market() -> void:
 	for asset_id in ids:
 		var data: Dictionary = BoardData.ASSETS[asset_id]
 		var locked := asset_id in ["fast_business", "commercial"] and not game.fast_track_unlocked
-		var button := _button("%s | %s | درآمد ماهانه %s" % [data["title"], game.money(int(data["price"])), game.money(int(data["income"]))], BLUE)
+		var button := _button("%s | %s | درآمد ماهانه %s" % [data["title"], game.money(game.market_price(asset_id)), game.money(int(data["income"]))], BLUE)
 		button.disabled = locked or game.cash < int(data["price"])
 		button.pressed.connect(_buy_asset.bind(asset_id))
 		market_container.add_child(button)
