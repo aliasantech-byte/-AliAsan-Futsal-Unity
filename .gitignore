@@ -18,6 +18,7 @@
 sysinfo.txt
 
 # Godot generated
+/build/
 .godot/
 .export/
 export.cfg
