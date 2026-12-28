@@ -25,6 +25,7 @@ var passive_label: Label
 var net_label: Label
 var month_label: Label
 var status_label: Label
+var financial_label: Label
 var log_label: RichTextLabel
 var market_box: VBoxContainer
 var roll_button: Button
@@ -45,6 +46,7 @@ func _build_ui() -> void:
 	add_child(bg)
 
 	var root := VBoxContainer.new()
+	root.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_theme_constant_override("separation", 14)
 	root.add_theme_constant_override("margin_left", 24)
@@ -86,13 +88,13 @@ func _build_ui() -> void:
 	root.add_child(middle)
 
 	var left_panel := _panel(middle, "دفتر مالی")
-	var financial_text := Label.new()
-	financial_text.name = "FinancialText"
-	financial_text.text = "شغل: کارمند اداری\nحقوق ماهانه: ۲۵ میلیون تومان\nهزینه ماهانه: ۱۸ میلیون تومان\nدارایی‌ها: ۰ تومان\nبدهی‌ها: ۰ تومان"
-	financial_text.add_theme_font_size_override("font_size", 17)
-	financial_text.add_theme_color_override("font_color", Color("#E7EEF8"))
-	financial_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	left_panel.add_child(financial_text)
+	financial_label = Label.new()
+	financial_label.name = "FinancialText"
+	financial_label.text = "شغل: کارمند اداری\nحقوق ماهانه: ۲۵ میلیون تومان\nهزینه ماهانه: ۱۸ میلیون تومان\nدارایی‌ها: ۰ تومان\nبدهی‌ها: ۰ تومان"
+	financial_label.add_theme_font_size_override("font_size", 17)
+	financial_label.add_theme_color_override("font_color", Color("#E7EEF8"))
+	financial_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left_panel.add_child(financial_label)
 	status_label = Label.new()
 	status_label.text = "هدف: درآمد غیرفعال را از هزینه‌های ماهانه بیشتر کن."
 	status_label.add_theme_font_size_override("font_size", 15)
@@ -291,9 +293,8 @@ func _refresh() -> void:
 	passive_label.text = _money(passive_income)
 	net_label.text = _money(JOB_INCOME + passive_income - MONTHLY_COSTS - debt)
 	month_label.text = "ماه %s" % _fa(str(month))
-	var financial := get_node_or_null("FinancialText")
-	if financial:
-		financial.text = "شغل: کارمند اداری\nحقوق ماهانه: %s\nهزینه ماهانه: %s\nدارایی‌ها: %s\nبدهی‌ها: %s\nدرآمد غیرفعال: %s" % [_money(JOB_INCOME), _money(MONTHLY_COSTS), _money(assets_value), _money(debt), _money(passive_income)]
+	if financial_label:
+		financial_label.text = "شغل: کارمند اداری\nحقوق ماهانه: %s\nهزینه ماهانه: %s\nدارایی‌ها: %s\nبدهی‌ها: %s\nدرآمد غیرفعال: %s" % [_money(JOB_INCOME), _money(MONTHLY_COSTS), _money(assets_value), _money(debt), _money(passive_income)]
 	if passive_income > MONTHLY_COSTS:
 		status_label.text = "تبریک! درآمد غیرفعال از هزینه‌های ماهانه بیشتر شده؛ شرایط ورود به مرحله دوم را داری."
 	else:
