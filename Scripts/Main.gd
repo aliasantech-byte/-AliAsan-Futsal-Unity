@@ -2,6 +2,7 @@ extends Control
 
 var game := GameState.new()
 var page: VBoxContainer
+var scroll: ScrollContainer
 var board_status: Label
 var stats_labels: Dictionary = {}
 var log_view: RichTextLabel
@@ -12,76 +13,124 @@ var assets_container: VBoxContainer
 var board_grid: GridContainer
 var job_page := true
 
-const BG := Color("#0D1728")
-const PANEL := Color("#172943")
-const PANEL_ALT := Color("#203650")
-const GOLD := Color("#F5C451")
-const TEXT := Color("#EAF1FA")
-const MUTED := Color("#A9B8CC")
-const GREEN := Color("#35D18A")
-const BLUE := Color("#65BDF4")
-const RED := Color("#FF8C86")
+const BG := Color("#081321")
+const PANEL := Color("#14263D")
+const PANEL_ALT := Color("#1C3551")
+const PANEL_RAISED := Color("#24415F")
+const GOLD := Color("#FFD166")
+const TEXT := Color("#F2F6FC")
+const MUTED := Color("#A9BBD0")
+const GREEN := Color("#43D69A")
+const BLUE := Color("#72C7FF")
+const RED := Color("#FF8585")
+const PURPLE := Color("#B9A1FF")
 
 func _ready() -> void:
+	_apply_theme()
 	_build_shell()
 	_show_job_selection()
+
+func _apply_theme() -> void:
+	layout_direction = Control.LAYOUT_DIRECTION_RTL
+	mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _build_shell() -> void:
 	var background := ColorRect.new()
 	background.color = BG
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
-	var scroll := ScrollContainer.new()
+
+	var glow_top := Panel.new()
+	glow_top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	glow_top.custom_minimum_size.y = 5
+	glow_top.add_theme_stylebox_override("panel", _flat_style(GOLD, 0, 0, Color.TRANSPARENT))
+	glow_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(glow_top)
+
+	scroll = ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_left = 0
+	scroll.offset_right = 0
+	scroll.offset_top = 5
+	scroll.offset_bottom = 0
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.follow_focus = true
+	scroll.scroll_deadzone = 56
+	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(scroll)
+
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 20)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 28)
 	scroll.add_child(margin)
+
 	page = VBoxContainer.new()
 	page.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 14)
+	page.add_theme_constant_override("separation", 16)
 	margin.add_child(page)
 
+	var scrollbar := StyleBoxFlat.new()
+	scroll.add_theme_stylebox_override("scroll", _flat_style(Color("#0B1726"), 8, 0, Color.TRANSPARENT))
+	scroll.add_theme_stylebox_override("grabber", _flat_style(Color("#6685A5"), 8, 0, Color.TRANSPARENT))
+	scroll.add_theme_stylebox_override("grabber_highlight", _flat_style(BLUE, 8, 0, Color.TRANSPARENT))
+	scroll.add_theme_stylebox_override("grabber_pressed", _flat_style(GOLD, 8, 0, Color.TRANSPARENT))
+
 func _clear_page() -> void:
+	stats_labels.clear()
 	for child in page.get_children():
 		child.queue_free()
+	if is_instance_valid(scroll):
+		scroll.scroll_vertical = 0
 
 func _heading(title: String, subtitle: String = "") -> void:
-	var top := VBoxContainer.new()
-	top.add_theme_constant_override("separation", 4)
-	page.add_child(top)
+	var hero := PanelContainer.new()
+	hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero.add_theme_stylebox_override("panel", _panel_style(Color("#1A3551"), 22, GOLD))
+	page.add_child(hero)
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 7)
+	hero.add_child(inner)
+
+	var brand := Label.new()
+	brand.text = "✦  ALI ASAN  •  بازی آموزشی"
+	brand.add_theme_font_size_override("font_size", 11)
+	brand.add_theme_color_override("font_color", BLUE)
+	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	inner.add_child(brand)
+
 	var title_label := Label.new()
 	title_label.text = title
-	title_label.add_theme_font_size_override("font_size", 31)
+	title_label.add_theme_font_size_override("font_size", 30)
 	title_label.add_theme_color_override("font_color", GOLD)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	top.add_child(title_label)
+	inner.add_child(title_label)
+
 	if not subtitle.is_empty():
 		var sub := Label.new()
 		sub.text = subtitle
-		sub.add_theme_font_size_override("font_size", 14)
+		sub.add_theme_font_size_override("font_size", 13)
 		sub.add_theme_color_override("font_color", MUTED)
 		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		top.add_child(sub)
+		inner.add_child(sub)
 
 func _panel(title: String) -> VBoxContainer:
 	var outer := PanelContainer.new()
 	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	outer.add_theme_stylebox_override("panel", _panel_style(PANEL, 16))
+	outer.add_theme_stylebox_override("panel", _panel_style(PANEL, 18))
 	page.add_child(outer)
 	var inner := VBoxContainer.new()
-	inner.add_theme_constant_override("separation", 10)
+	inner.add_theme_constant_override("separation", 12)
 	outer.add_child(inner)
 	var label := Label.new()
 	label.text = title
-	label.add_theme_font_size_override("font_size", 19)
+	label.add_theme_font_size_override("font_size", 18)
 	label.add_theme_color_override("font_color", GOLD)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	inner.add_child(label)
@@ -90,20 +139,35 @@ func _panel(title: String) -> VBoxContainer:
 func _show_job_selection() -> void:
 	job_page = true
 	_clear_page()
-	_heading("گردش پول", "بازی آموزشی مدیریت پول | علی آسان")
-	var intro := _panel("از صفر شروع کن")
-	var explain := Label.new()
-	explain.text = "در این بازی موجودی اولیه تو صفر تومان است. شغل خودت را انتخاب کن، درآمد و هزینه‌ها را مدیریت کن و با تصمیم‌های سنجیده به درآمد غیرفعال برس."
-	explain.add_theme_color_override("font_color", TEXT)
-	explain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_heading("گردش پول", "از صفر شروع کن؛ مهارت مدیریت پولت را در یک دنیای شبیه‌سازی‌شده بساز.")
+	var intro := _panel("🎯 مسیر یادگیری تو")
+	var explain := _body_label("در این بازی با موجودی صفر تومان شروع می‌کنی. شغل انتخاب کن، دخل‌وخرج را مدیریت کن و با ساخت دارایی‌های مجازی، جریان نقدی خودت را بهتر بشناس.")
 	intro.add_child(explain)
 	for job_id in BoardData.JOBS.keys():
 		var job: Dictionary = BoardData.JOBS[job_id]
-		var button := _button("%s\nحقوق %s | هزینه %s\n%s" % [job["title"], game.money(int(job["salary"])), game.money(int(job["expenses"])), job["description"]], GREEN)
-		button.custom_minimum_size.y = 92
-		button.pressed.connect(_start_game.bind(job_id))
-		intro.add_child(button)
-	var load_panel := _panel("ادامه بازی")
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _panel_style(PANEL_ALT, 15, Color("#385776")))
+		intro.add_child(card)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 8)
+		card.add_child(col)
+		var name_label := Label.new()
+		name_label.text = str(job["title"])
+		name_label.add_theme_font_size_override("font_size", 18)
+		name_label.add_theme_color_override("font_color", TEXT)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		col.add_child(name_label)
+		var details := Label.new()
+		details.text = "حقوق ماهانه: %s   •   هزینه: %s" % [game.money(int(job["salary"])), game.money(int(job["expenses"]))]
+		details.add_theme_font_size_override("font_size", 12)
+		details.add_theme_color_override("font_color", MUTED)
+		details.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(details)
+		var choose := _button("انتخاب این شغل  ←", GREEN)
+		choose.pressed.connect(_start_game.bind(job_id))
+		col.add_child(choose)
+	var load_panel := _panel("💾 ادامه مسیر")
 	var load_button := _button("بارگذاری آخرین ذخیره", BLUE)
 	load_button.disabled = not SaveManager.has_save()
 	load_button.pressed.connect(_load_game)
@@ -118,7 +182,7 @@ func _show_game() -> void:
 	job_page = false
 	_clear_page()
 	var job: Dictionary = BoardData.JOBS.get(game.job_id, BoardData.JOBS["employee"])
-	_heading("گردش پول", "%s | ماه %s" % [job["title"], game._fa(str(game.month))])
+	_heading("گردش پول", "%s  •  ماه %s  •  %s" % [job["title"], game._fa(str(game.month)), "مرحله توسعه" if game.on_fast_track else "مسیر اصلی"])
 	_build_stats()
 	_build_board()
 	_build_controls()
@@ -129,36 +193,45 @@ func _show_game() -> void:
 	_refresh_game()
 
 func _build_stats() -> void:
+	var heading := Label.new()
+	heading.text = "نمای کلی وضعیت مالی"
+	heading.add_theme_font_size_override("font_size", 17)
+	heading.add_theme_color_override("font_color", TEXT)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	page.add_child(heading)
 	var stats := GridContainer.new()
 	stats.columns = 2
-	stats.add_theme_constant_override("h_separation", 8)
-	stats.add_theme_constant_override("v_separation", 8)
+	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stats.add_theme_constant_override("h_separation", 9)
+	stats.add_theme_constant_override("v_separation", 9)
 	page.add_child(stats)
-	_add_stat(stats, "پول نقد", "cash", GREEN)
-	_add_stat(stats, "حقوق این ماه", "salary", BLUE)
-	_add_stat(stats, "درآمد غیرفعال", "passive", BLUE)
-	_add_stat(stats, "جریان نقدی ماهانه", "flow", GOLD)
-	_add_stat(stats, "ارزش خالص", "net", TEXT)
-	_add_stat(stats, "ارزش دارایی‌ها", "asset_value", GOLD)
-	_add_stat(stats, "بدهی باقی‌مانده", "debt", RED)
-	_add_stat(stats, "هزینه ماهانه", "expenses", MUTED)
+	_add_stat(stats, "💰 پول نقد", "cash", GREEN)
+	_add_stat(stats, "💼 حقوق این ماه", "salary", BLUE)
+	_add_stat(stats, "♻ درآمد غیرفعال", "passive", BLUE)
+	_add_stat(stats, "↗ جریان نقدی", "flow", GOLD)
+	_add_stat(stats, "◆ ارزش خالص", "net", TEXT)
+	_add_stat(stats, "🏠 ارزش دارایی‌ها", "asset_value", GOLD)
+	_add_stat(stats, "▣ بدهی باقی‌مانده", "debt", RED)
+	_add_stat(stats, "⌁ هزینه ماهانه", "expenses", MUTED)
 
 func _add_stat(parent: Control, title: String, key: String, accent: Color) -> void:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(PANEL_ALT, 12))
+	card.add_theme_stylebox_override("panel", _panel_style(PANEL_ALT, 15, accent))
 	parent.add_child(card)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
+	col.add_theme_constant_override("separation", 7)
 	card.add_child(col)
 	var name_label := Label.new()
 	name_label.text = title
+	name_label.add_theme_font_size_override("font_size", 12)
 	name_label.add_theme_color_override("font_color", MUTED)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(name_label)
 	var value_label := Label.new()
 	value_label.text = "۰"
-	value_label.add_theme_font_size_override("font_size", 17)
+	value_label.add_theme_font_size_override("font_size", 15)
 	value_label.add_theme_color_override("font_color", accent)
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -166,15 +239,14 @@ func _add_stat(parent: Control, title: String, key: String, accent: Color) -> vo
 	stats_labels[key] = value_label
 
 func _build_board() -> void:
-	var box := _panel("صفحه بازی")
-	board_status = Label.new()
-	board_status.add_theme_color_override("font_color", TEXT)
-	board_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var box := _panel("🎲 صفحه بازی")
+	board_status = _body_label("")
 	box.add_child(board_status)
 	board_grid = GridContainer.new()
 	board_grid.columns = 3
-	board_grid.add_theme_constant_override("h_separation", 6)
-	board_grid.add_theme_constant_override("v_separation", 6)
+	board_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board_grid.add_theme_constant_override("h_separation", 7)
+	board_grid.add_theme_constant_override("v_separation", 7)
 	box.add_child(board_grid)
 	_refresh_board()
 
@@ -194,92 +266,112 @@ func _refresh_board() -> void:
 		var tile: Dictionary = tiles[i]
 		var is_here := i == game.board_position
 		var tile_button := Button.new()
-		tile_button.text = ("● " if is_here else "") + str(tile["title"])
-		tile_button.custom_minimum_size = Vector2(0, 62)
+		tile_button.text = ("●  " if is_here else "") + str(tile["title"])
+		tile_button.custom_minimum_size = Vector2(0, 66)
 		tile_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile_button.add_theme_font_size_override("font_size", 12)
+		tile_button.add_theme_font_size_override("font_size", 11)
 		tile_button.add_theme_color_override("font_color", Color("#102033") if is_here else TEXT)
 		var tile_color := GOLD if is_here else _tile_color(str(tile["type"]))
-		tile_button.add_theme_stylebox_override("normal", _panel_style(tile_color, 9))
-		tile_button.add_theme_stylebox_override("disabled", _panel_style(tile_color, 9))
+		tile_button.add_theme_stylebox_override("normal", _panel_style(tile_color, 12, Color("#FFFFFF") if is_here else Color("#38516C")))
+		tile_button.add_theme_stylebox_override("disabled", _panel_style(tile_color, 12, Color("#FFFFFF") if is_here else Color("#38516C")))
 		tile_button.disabled = true
 		board_grid.add_child(tile_button)
 	board_status.text = "مهره روی خانه %s از %s قرار دارد. %s" % [game._fa(str(game.board_position + 1)), game._fa(str(tiles.size())), "مرحله توسعه" if game.on_fast_track else "مسیر اصلی"]
 
 func _build_controls() -> void:
-	var box := _panel("نوبت و مدیریت")
-	dice_label = Label.new()
-	dice_label.text = "🎲 برای شروع نوبت تاس بینداز."
-	dice_label.add_theme_font_size_override("font_size", 18)
-	dice_label.add_theme_color_override("font_color", TEXT)
+	var box := _panel("⚡ نوبت و مدیریت")
+	dice_label = _body_label("برای شروع نوبت، تاس بینداز.")
 	dice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dice_label.add_theme_font_size_override("font_size", 15)
 	box.add_child(dice_label)
-	roll_button = _button("🎲 انداختن تاس و رفتن به ماه بعد", GOLD)
+	roll_button = _button("🎲  انداختن تاس و رفتن به ماه بعد", GOLD)
+	roll_button.custom_minimum_size.y = 58
 	roll_button.pressed.connect(_roll_dice)
 	box.add_child(roll_button)
 	var actions := GridContainer.new()
 	actions.columns = 2
-	actions.add_theme_constant_override("h_separation", 8)
+	actions.add_theme_constant_override("h_separation", 9)
+	actions.add_theme_constant_override("v_separation", 8)
 	box.add_child(actions)
-	var save_button := _button("ذخیره بازی", BLUE)
+	var save_button := _button("💾 ذخیره بازی", BLUE)
 	save_button.pressed.connect(_save_game)
 	actions.add_child(save_button)
-	var loan_button := _button("دریافت وام آموزشی", BLUE)
+	var loan_button := _button("وام آموزشی", PURPLE)
 	loan_button.pressed.connect(_take_loan)
 	actions.add_child(loan_button)
-	var charity_button := _button("کمک خیریه ۱ میلیون", GREEN)
+	var charity_button := _button("کمک اجتماعی", GREEN)
 	charity_button.pressed.connect(_donate)
 	actions.add_child(charity_button)
 	if game.fast_track_unlocked:
-		var fast_button := _button("ورود به مرحله دوم" if not game.on_fast_track else "بازگشت به مسیر اصلی", GOLD)
+		var fast_button := _button("مرحله دوم" if not game.on_fast_track else "مسیر اصلی", GOLD)
 		fast_button.pressed.connect(_toggle_fast_track)
 		actions.add_child(fast_button)
 
 func _build_market() -> void:
-	market_container = _panel("بازار و فرصت‌های آموزشی")
-	var intro := Label.new()
-	intro.text = "قیمت‌ها و درآمدها فرضی‌اند و فقط برای تمرین تصمیم‌گیری در بازی استفاده می‌شوند."
-	intro.add_theme_color_override("font_color", MUTED)
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	market_container.add_child(intro)
+	market_container = _panel("🛍 بازار فرصت‌های آموزشی")
+	market_container.add_child(_body_label("قیمت‌ها و درآمدها کاملاً فرضی‌اند و فقط برای تمرین تصمیم‌گیری در بازی هستند."))
 	var ids := ["gold", "currency", "fund", "shop", "property", "fast_business", "commercial"]
 	for asset_id in ids:
 		var data: Dictionary = BoardData.ASSETS[asset_id]
 		var locked: bool = asset_id in ["fast_business", "commercial"] and not game.fast_track_unlocked
-		var button := _button("%s | %s | درآمد ماهانه %s" % [data["title"], game.money(game.market_price(asset_id)), game.money(int(data["income"]))], BLUE)
+		var row := PanelContainer.new()
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_theme_stylebox_override("panel", _panel_style(PANEL_ALT, 13, Color("#385776")))
+		market_container.add_child(row)
+		var content := VBoxContainer.new()
+		content.add_theme_constant_override("separation", 7)
+		row.add_child(content)
+		var name_label := Label.new()
+		name_label.text = str(data["title"])
+		name_label.add_theme_font_size_override("font_size", 15)
+		name_label.add_theme_color_override("font_color", TEXT)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		content.add_child(name_label)
+		var details := Label.new()
+		details.text = "قیمت: %s   •   درآمد ماهانه: %s" % [game.money(game.market_price(asset_id)), game.money(int(data["income"]))]
+		details.add_theme_font_size_override("font_size", 11)
+		details.add_theme_color_override("font_color", MUTED)
+		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		content.add_child(details)
+		var button := _button("خرید دارایی", BLUE)
 		button.disabled = locked or game.cash < game.market_price(asset_id)
 		button.pressed.connect(_buy_asset.bind(asset_id))
-		market_container.add_child(button)
+		content.add_child(button)
 
 func _build_assets() -> void:
-	assets_container = _panel("دارایی‌های من")
+	assets_container = _panel("🏆 دارایی‌های من")
 	if game.assets.is_empty():
-		var empty := Label.new()
-		empty.text = "هنوز دارایی‌ای نخریده‌ای. فرصت‌های بازار را بررسی کن."
-		empty.add_theme_color_override("font_color", MUTED)
-		assets_container.add_child(empty)
+		assets_container.add_child(_body_label("هنوز دارایی‌ای نخریده‌ای. فرصت‌های بازار را بررسی کن."))
 		return
 	for i in range(game.assets.size()):
 		var asset: Dictionary = game.assets[i]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", _panel_style(PANEL_ALT, 13, GOLD))
 		assets_container.add_child(row)
+		var content := VBoxContainer.new()
+		content.add_theme_constant_override("separation", 8)
+		row.add_child(content)
 		var info := Label.new()
-		info.text = "%s\nارزش بازار: %s | درآمد ماهانه: %s" % [asset["title"], game.money(int(asset["value"])), game.money(int(asset["income"]))]
+		info.text = "%s\nارزش بازار: %s\nدرآمد ماهانه: %s" % [asset["title"], game.money(int(asset["value"])), game.money(int(asset["income"]))]
+		info.add_theme_font_size_override("font_size", 13)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_theme_color_override("font_color", TEXT)
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(info)
-		var sell := _button("فروش", RED)
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		content.add_child(info)
+		var sell := _button("فروش دارایی", RED)
 		sell.pressed.connect(_sell_asset.bind(i))
-		row.add_child(sell)
+		content.add_child(sell)
 
 func _build_log() -> void:
-	var box := _panel("گزارش اتفاقات")
+	var box := _panel("📜 گزارش اتفاقات")
 	log_view = RichTextLabel.new()
 	log_view.bbcode_enabled = false
 	log_view.fit_content = true
-	log_view.custom_minimum_size.y = 110
+	log_view.scroll_active = false
+	log_view.custom_minimum_size.y = 100
+	log_view.add_theme_font_size_override("normal_font_size", 12)
 	log_view.add_theme_color_override("default_color", TEXT)
 	box.add_child(log_view)
 
@@ -306,7 +398,7 @@ func _roll_dice() -> void:
 	var result := game.next_turn()
 	_show_game()
 	if result.get("ok", false):
-		dice_label.text = "🎲 تاس: %s | %s" % [game._fa(str(result["dice"])), result["message"]]
+		dice_label.text = "🎲 تاس: %s\n%s" % [game._fa(str(result["dice"])), result["message"]]
 
 func _buy_asset(asset_id: String) -> void:
 	var result := game.buy_asset(asset_id)
@@ -340,8 +432,9 @@ func _toggle_fast_track() -> void:
 	_show_game()
 
 func _save_game() -> void:
-	game.add_log("ذخیره بازی انجام شد.")
-	if not SaveManager.save_game(game):
+	if SaveManager.save_game(game):
+		game.add_log("ذخیره بازی با موفقیت انجام شد.")
+	else:
 		game.add_log("ذخیره بازی ناموفق بود.")
 	_show_game()
 
@@ -351,7 +444,6 @@ func _load_game() -> void:
 	else:
 		game.add_log("بارگذاری ذخیره ناموفق بود یا فایل ذخیره معتبر نیست.")
 		_show_job_selection()
-
 
 func _total_asset_value() -> int:
 	var total := 0
@@ -372,39 +464,70 @@ func _tile_color(tile_type: String) -> Color:
 		"charity":
 			return Color("#4C426D")
 		_:
-			return PANEL_ALT
+			return PANEL_RAISED
+
+func _body_label(value: String) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", MUTED)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return label
 
 func _button(caption: String, accent: Color) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size.y = 48
+	button.custom_minimum_size.y = 50
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 14)
-	button.add_theme_color_override("font_color", TEXT if accent != GOLD else Color("#102033"))
-	button.add_theme_stylebox_override("normal", _panel_style(accent if accent == GOLD else PANEL_ALT, 10))
-	button.add_theme_stylebox_override("hover", _panel_style(accent.lightened(0.12) if accent == GOLD else Color("#304A68"), 10))
+	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_color_override("font_color", Color("#142033") if accent == GOLD else TEXT)
+	button.add_theme_color_override("font_hover_color", Color("#142033") if accent == GOLD else TEXT)
+	button.add_theme_color_override("font_pressed_color", TEXT)
+	button.add_theme_stylebox_override("normal", _panel_style(accent if accent == GOLD else PANEL_RAISED, 12, accent))
+	button.add_theme_stylebox_override("hover", _panel_style(accent.lightened(0.10) if accent == GOLD else Color("#315477"), 12, accent.lightened(0.2)))
+	button.add_theme_stylebox_override("pressed", _panel_style(Color("#10243A"), 12, accent))
+	button.add_theme_stylebox_override("disabled", _panel_style(Color("#18283B"), 12, Color("#34485F")))
+	button.add_theme_stylebox_override("focus", _panel_style(PANEL_RAISED, 12, GOLD))
 	return button
 
-func _panel_style(color: Color, radius: int) -> StyleBoxFlat:
+func _panel_style(color: Color, radius: int, accent: Color = Color("#38516C")) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
 	style.corner_radius_top_left = radius
 	style.corner_radius_top_right = radius
 	style.corner_radius_bottom_left = radius
 	style.corner_radius_bottom_right = radius
-	style.border_color = Color("#354B67")
+	style.border_color = accent
 	style.set_border_width_all(1)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
+	style.shadow_color = Color(0, 0, 0, 0.30)
+	style.shadow_size = 7
+	style.shadow_offset = Vector2(0, 4)
+	style.anti_aliasing = true
+	style.anti_aliasing_size = 1.2
+	style.content_margin_left = 13
+	style.content_margin_right = 13
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	return style
+
+func _flat_style(color: Color, radius: int, shadow: int, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.corner_radius_top_left = radius
+	style.corner_radius_top_right = radius
+	style.corner_radius_bottom_left = radius
+	style.corner_radius_bottom_right = radius
+	style.shadow_size = shadow
+	style.border_color = border
+	style.set_border_width_all(0)
 	return style
 
 func _add_footer() -> void:
 	var footer := Label.new()
-	footer.text = "علی آسان | آموزش آسان تکنولوژی — شبیه‌ساز آموزشی؛ بدون معامله یا پول واقعی."
+	footer.text = "علی آسان | آموزش آسان تکنولوژی\nشبیه‌ساز آموزشی؛ بدون پول یا معامله واقعی."
 	footer.add_theme_color_override("font_color", MUTED)
-	footer.add_theme_font_size_override("font_size", 12)
+	footer.add_theme_font_size_override("font_size", 11)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(footer)
