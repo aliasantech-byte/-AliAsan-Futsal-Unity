@@ -141,16 +141,16 @@ func _add_3d_showcase() -> void:
 		return
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	frame.custom_minimum_size.y = 300
+	frame.custom_minimum_size.y = 500
 	frame.add_theme_stylebox_override("panel", _panel_style(Color("#10243A"), 18, Color("#52799D")))
 	page.add_child(frame)
 	var viewport_box := SubViewportContainer.new()
 	viewport_box.stretch = true
-	viewport_box.custom_minimum_size = Vector2(0, 300)
+	viewport_box.custom_minimum_size = Vector2(0, 500)
 	viewport_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frame.add_child(viewport_box)
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(720, 300)
+	viewport.size = Vector2i(720, 500)
 	viewport.transparent_bg = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.world_3d = World3D.new()
@@ -168,11 +168,11 @@ func _add_3d_showcase() -> void:
 	environment.environment = env
 	world.add_child(environment)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 9.2, 11.8)
+	camera.position = Vector3(0, 8.0, 10.2)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 12.4
+	camera.size = 9.5
 	world.add_child(camera)
-	camera.look_at(Vector3(0, 0.25, 0), Vector3.UP)
+	camera.look_at(Vector3(0, 0.55, 0), Vector3.UP)
 	camera.current = true
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, -12)
