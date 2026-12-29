@@ -68,15 +68,15 @@ func _build_shell() -> void:
 	scroll.offset_bottom = 0
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll.follow_focus = true
-	scroll.scroll_deadzone = 56
+	scroll.follow_focus = false
+	scroll.scroll_deadzone = 18
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(scroll)
 
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
 	margin.add_theme_constant_override("margin_top", 18)
 	margin.add_theme_constant_override("margin_bottom", 28)
 	scroll.add_child(margin)
@@ -84,7 +84,7 @@ func _build_shell() -> void:
 	page = VBoxContainer.new()
 	page.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 16)
+	page.add_theme_constant_override("separation", 20)
 	margin.add_child(page)
 
 	var scrollbar := StyleBoxFlat.new()
@@ -111,14 +111,14 @@ func _heading(title: String, subtitle: String = "") -> void:
 
 	var brand := Label.new()
 	brand.text = "✦  ALI ASAN  •  بازی آموزشی"
-	brand.add_theme_font_size_override("font_size", 11)
+	brand.add_theme_font_size_override("font_size", 15)
 	brand.add_theme_color_override("font_color", BLUE)
 	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	inner.add_child(brand)
 
 	var title_label := Label.new()
 	title_label.text = title
-	title_label.add_theme_font_size_override("font_size", 30)
+	title_label.add_theme_font_size_override("font_size", 38)
 	title_label.add_theme_color_override("font_color", GOLD)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	inner.add_child(title_label)
@@ -127,7 +127,7 @@ func _heading(title: String, subtitle: String = "") -> void:
 	if not subtitle.is_empty():
 		var sub := Label.new()
 		sub.text = subtitle
-		sub.add_theme_font_size_override("font_size", 13)
+		sub.add_theme_font_size_override("font_size", 17)
 		sub.add_theme_color_override("font_color", MUTED)
 		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -141,16 +141,16 @@ func _add_3d_showcase() -> void:
 		return
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	frame.custom_minimum_size.y = 270
+	frame.custom_minimum_size.y = 300
 	frame.add_theme_stylebox_override("panel", _panel_style(Color("#10243A"), 18, Color("#52799D")))
 	page.add_child(frame)
 	var viewport_box := SubViewportContainer.new()
 	viewport_box.stretch = true
-	viewport_box.custom_minimum_size = Vector2(0, 270)
+	viewport_box.custom_minimum_size = Vector2(0, 300)
 	viewport_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frame.add_child(viewport_box)
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(720, 270)
+	viewport.size = Vector2i(720, 300)
 	viewport.transparent_bg = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.world_3d = World3D.new()
@@ -350,7 +350,7 @@ func _panel(title: String) -> VBoxContainer:
 	outer.add_child(inner)
 	var label := Label.new()
 	label.text = title
-	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_font_size_override("font_size", 22)
 	label.add_theme_color_override("font_color", GOLD)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	inner.add_child(label)
@@ -373,13 +373,13 @@ func _show_job_selection() -> void:
 		card.add_child(col)
 		var name_label := Label.new()
 		name_label.text = str(job["title"])
-		name_label.add_theme_font_size_override("font_size", 18)
+		name_label.add_theme_font_size_override("font_size", 22)
 		name_label.add_theme_color_override("font_color", TEXT)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		col.add_child(name_label)
 		var details := Label.new()
 		details.text = "حقوق ماهانه: %s   •   هزینه: %s" % [game.money(int(job["salary"])), game.money(int(job["expenses"]))]
-		details.add_theme_font_size_override("font_size", 12)
+		details.add_theme_font_size_override("font_size", 16)
 		details.add_theme_color_override("font_color", MUTED)
 		details.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -415,7 +415,7 @@ func _show_game() -> void:
 func _build_stats() -> void:
 	var heading := Label.new()
 	heading.text = "نمای کلی وضعیت مالی"
-	heading.add_theme_font_size_override("font_size", 17)
+	heading.add_theme_font_size_override("font_size", 21)
 	heading.add_theme_color_override("font_color", TEXT)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	page.add_child(heading)
@@ -444,14 +444,14 @@ func _add_stat(parent: Control, title: String, key: String, accent: Color) -> vo
 	card.add_child(col)
 	var name_label := Label.new()
 	name_label.text = title
-	name_label.add_theme_font_size_override("font_size", 12)
+	name_label.add_theme_font_size_override("font_size", 16)
 	name_label.add_theme_color_override("font_color", MUTED)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(name_label)
 	var value_label := Label.new()
 	value_label.text = "۰"
-	value_label.add_theme_font_size_override("font_size", 15)
+	value_label.add_theme_font_size_override("font_size", 21)
 	value_label.add_theme_color_override("font_color", accent)
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -487,9 +487,9 @@ func _refresh_board() -> void:
 		var is_here := i == game.board_position
 		var tile_button := Button.new()
 		tile_button.text = ("●  " if is_here else "") + str(tile["title"])
-		tile_button.custom_minimum_size = Vector2(0, 66)
+		tile_button.custom_minimum_size = Vector2(0, 82)
 		tile_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile_button.add_theme_font_size_override("font_size", 11)
+		tile_button.add_theme_font_size_override("font_size", 15)
 		tile_button.add_theme_color_override("font_color", Color("#102033") if is_here else TEXT)
 		var tile_color := GOLD if is_here else _tile_color(str(tile["type"]))
 		tile_button.add_theme_stylebox_override("normal", _panel_style(tile_color, 12, Color("#FFFFFF") if is_here else Color("#38516C")))
@@ -502,10 +502,10 @@ func _build_controls() -> void:
 	var box := _panel("⚡ نوبت و مدیریت")
 	dice_label = _body_label("برای شروع نوبت، تاس بینداز.")
 	dice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dice_label.add_theme_font_size_override("font_size", 15)
+	dice_label.add_theme_font_size_override("font_size", 19)
 	box.add_child(dice_label)
 	roll_button = _button("🎲  انداختن تاس و رفتن به ماه بعد", GOLD)
-	roll_button.custom_minimum_size.y = 58
+	roll_button.custom_minimum_size.y = 68
 	roll_button.pressed.connect(_roll_dice)
 	box.add_child(roll_button)
 	var actions := GridContainer.new()
@@ -543,13 +543,13 @@ func _build_market() -> void:
 		row.add_child(content)
 		var name_label := Label.new()
 		name_label.text = str(data["title"])
-		name_label.add_theme_font_size_override("font_size", 15)
+		name_label.add_theme_font_size_override("font_size", 19)
 		name_label.add_theme_color_override("font_color", TEXT)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		content.add_child(name_label)
 		var details := Label.new()
 		details.text = "قیمت: %s   •   درآمد ماهانه: %s" % [game.money(game.market_price(asset_id)), game.money(int(data["income"]))]
-		details.add_theme_font_size_override("font_size", 11)
+		details.add_theme_font_size_override("font_size", 15)
 		details.add_theme_color_override("font_color", MUTED)
 		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -574,7 +574,7 @@ func _build_assets() -> void:
 		row.add_child(content)
 		var info := Label.new()
 		info.text = "%s\nارزش بازار: %s\nدرآمد ماهانه: %s" % [asset["title"], game.money(int(asset["value"])), game.money(int(asset["income"]))]
-		info.add_theme_font_size_override("font_size", 13)
+		info.add_theme_font_size_override("font_size", 17)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_theme_color_override("font_color", TEXT)
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -590,8 +590,8 @@ func _build_log() -> void:
 	log_view.bbcode_enabled = false
 	log_view.fit_content = true
 	log_view.scroll_active = false
-	log_view.custom_minimum_size.y = 100
-	log_view.add_theme_font_size_override("normal_font_size", 12)
+	log_view.custom_minimum_size.y = 140
+	log_view.add_theme_font_size_override("normal_font_size", 16)
 	log_view.add_theme_color_override("default_color", TEXT)
 	box.add_child(log_view)
 
@@ -689,7 +689,7 @@ func _tile_color(tile_type: String) -> Color:
 func _body_label(value: String) -> Label:
 	var label := Label.new()
 	label.text = value
-	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_font_size_override("font_size", 17)
 	label.add_theme_color_override("font_color", MUTED)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -698,9 +698,9 @@ func _body_label(value: String) -> Label:
 func _button(caption: String, accent: Color) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size.y = 50
+	button.custom_minimum_size.y = 60
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_font_size_override("font_size", 17)
 	button.add_theme_color_override("font_color", Color("#142033") if accent == GOLD else TEXT)
 	button.add_theme_color_override("font_hover_color", Color("#142033") if accent == GOLD else TEXT)
 	button.add_theme_color_override("font_pressed_color", TEXT)
@@ -725,10 +725,10 @@ func _panel_style(color: Color, radius: int, accent: Color = Color("#38516C")) -
 	style.shadow_offset = Vector2(0, 4)
 	style.anti_aliasing = true
 	style.anti_aliasing_size = 1.2
-	style.content_margin_left = 13
-	style.content_margin_right = 13
-	style.content_margin_top = 12
-	style.content_margin_bottom = 12
+	style.content_margin_left = 17
+	style.content_margin_right = 17
+	style.content_margin_top = 16
+	style.content_margin_bottom = 16
 	return style
 
 func _flat_style(color: Color, radius: int, shadow: int, border: Color) -> StyleBoxFlat:
@@ -747,7 +747,7 @@ func _add_footer() -> void:
 	var footer := Label.new()
 	footer.text = "علی آسان | آموزش آسان تکنولوژی\nشبیه‌ساز آموزشی؛ بدون پول یا معامله واقعی."
 	footer.add_theme_color_override("font_color", MUTED)
-	footer.add_theme_font_size_override("font_size", 11)
+	footer.add_theme_font_size_override("font_size", 14)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(footer)
