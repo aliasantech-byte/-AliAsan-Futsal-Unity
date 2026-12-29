@@ -135,23 +135,22 @@ func _heading(title: String, subtitle: String = "") -> void:
 
 
 func _add_3d_showcase() -> void:
-	# Headless CI uses Godot's dummy renderer, which cannot render 3D meshes.
-	# Keep the visual showcase enabled on real desktop and Android displays.
+	# Godot's headless validation renderer cannot display 3D meshes.
 	if DisplayServer.get_name() == "headless":
 		showcase_objects.clear()
 		return
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	frame.custom_minimum_size.y = 174
+	frame.custom_minimum_size.y = 236
 	frame.add_theme_stylebox_override("panel", _panel_style(Color("#10243A"), 18, Color("#52799D")))
 	page.add_child(frame)
 	var viewport_box := SubViewportContainer.new()
 	viewport_box.stretch = true
-	viewport_box.custom_minimum_size = Vector2(0, 174)
+	viewport_box.custom_minimum_size = Vector2(0, 236)
 	viewport_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frame.add_child(viewport_box)
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(720, 174)
+	viewport.size = Vector2i(720, 236)
 	viewport.transparent_bg = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.world_3d = World3D.new()
@@ -159,65 +158,138 @@ func _add_3d_showcase() -> void:
 	var world := Node3D.new()
 	viewport.add_child(world)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 0.25, 7.2)
-	camera.rotation = Vector3(-0.035, 0, 0)
+	camera.position = Vector3(0, 7.8, 9.5)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 6.7
+	camera.size = 10.8
 	world.add_child(camera)
+	camera.look_at(Vector3(0, 0.1, 0), Vector3.UP)
 	camera.current = true
-	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-42, -28, -18)
-	key_light.light_energy = 1.45
-	world.add_child(key_light)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, -12)
+	sun.light_energy = 1.65
+	sun.shadow_enabled = true
+	world.add_child(sun)
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(-3.2, 1.7, 3.0)
+	fill.position = Vector3(-3.5, 3.2, 4.0)
 	fill.light_color = Color("#75CFFF")
-	fill.light_energy = 0.85
-	fill.omni_range = 9
+	fill.light_energy = 0.65
+	fill.omni_range = 12.0
 	world.add_child(fill)
-	var rim := OmniLight3D.new()
-	rim.position = Vector3(3.0, -1.2, 1.4)
-	rim.light_color = Color("#FFCF70")
-	rim.light_energy = 1.1
-	rim.omni_range = 8
-	world.add_child(rim)
-	showcase_objects.clear()
-	var coin := MeshInstance3D.new()
-	var coin_mesh := CylinderMesh.new()
-	coin_mesh.top_radius = 0.88
-	coin_mesh.bottom_radius = 0.88
-	coin_mesh.height = 0.16
-	coin_mesh.radial_segments = 48
-	coin.mesh = coin_mesh
-	coin.position = Vector3(-2.0, 0.0, 0)
-	coin.rotation_degrees = Vector3(18, 24, 0)
-	coin.material_override = _metal_material(Color("#F8C653"), 0.82)
-	world.add_child(coin)
-	showcase_objects.append(coin)
-	var die := MeshInstance3D.new()
-	var die_mesh := BoxMesh.new()
-	die_mesh.size = Vector3(1.35, 1.35, 1.35)
-	die.mesh = die_mesh
-	die.position = Vector3(0.0, 0.05, 0.05)
-	die.rotation_degrees = Vector3(18, 28, 12)
-	die.material_override = _metal_material(Color("#E9F1FA"), 0.28)
+	var warm := OmniLight3D.new()
+	warm.position = Vector3(3.0, 2.8, -3.0)
+	warm.light_color = Color("#FFD166")
+	warm.light_energy = 0.75
+	warm.omni_range = 10.0
+	world.add_child(warm)
+
+	# Floating island base and a winding row of playable board tiles.
+	_add_showcase_box(world, Vector3(0, -0.30, 0), Vector3(11.0, 0.42, 5.2), Color("#183B4B"), 0.12)
+	_add_showcase_box(world, Vector3(0, -0.06, 0), Vector3(10.5, 0.12, 4.7), Color("#244D59"), 0.10)
+	var tile_colors: Array[Color] = [
+		Color("#F2C45B"), Color("#58B99A"), Color("#5B9FD2"),
+		Color("#B59AE8"), Color("#E58A72"), Color("#58B99A"),
+		Color("#F2C45B")
+	]
+	for i in range(7):
+		var x := -4.15 + float(i) * 1.38
+		var z := 0.55 if i % 2 == 0 else -0.15
+		_add_showcase_box(world, Vector3(x, 0.10, z), Vector3(1.12, 0.22, 1.05), tile_colors[i], 0.12)
+		_add_showcase_box(world, Vector3(x, 0.225, z), Vector3(0.82, 0.035, 0.76), Color("#F7EEDB"), 0.06)
+
+	# Small low-poly city skyline behind the route.
+	_add_showcase_building(world, Vector3(-3.55, 0.0, -1.65), Vector3(1.05, 1.55, 0.95), Color("#397FA4"), Color("#F2C45B"))
+	_add_showcase_building(world, Vector3(-1.75, 0.0, -1.75), Vector3(1.15, 2.15, 1.0), Color("#3E9B7C"), Color("#EAF3F7"))
+	_add_showcase_building(world, Vector3(0.15, 0.0, -1.65), Vector3(1.0, 1.35, 0.9), Color("#9A79C8"), Color("#F2C45B"))
+	_add_showcase_building(world, Vector3(2.0, 0.0, -1.75), Vector3(1.18, 1.85, 1.0), Color("#D47B60"), Color("#EAF3F7"))
+	_add_showcase_building(world, Vector3(3.8, 0.0, -1.65), Vector3(1.0, 1.25, 0.9), Color("#397FA4"), Color("#F2C45B"))
+	_add_showcase_tree(world, Vector3(-4.65, 0.0, -1.65))
+	_add_showcase_tree(world, Vector3(4.75, 0.0, -1.65))
+
+	# Friendly player character and a large readable die.
+	var pawn := Node3D.new()
+	pawn.position = Vector3(-2.75, 0.28, 0.55)
+	world.add_child(pawn)
+	var body := MeshInstance3D.new()
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 0.25
+	body_mesh.height = 0.82
+	body.mesh = body_mesh
+	body.position.y = 0.52
+	body.material_override = _metal_material(Color("#2F8FD0"), 0.08)
+	pawn.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.25
+	head_mesh.height = 0.5
+	head.mesh = head_mesh
+	head.position.y = 1.13
+	head.material_override = _metal_material(Color("#F4C69B"), 0.02)
+	pawn.add_child(head)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.255
+	hair_mesh.height = 0.25
+	hair.mesh = hair_mesh
+	hair.position = Vector3(0, 1.28, -0.035)
+	hair.material_override = _metal_material(Color("#24354B"), 0.03)
+	pawn.add_child(hair)
+	showcase_objects.append(pawn)
+
+	var die := Node3D.new()
+	die.position = Vector3(3.65, 0.65, 0.35)
 	world.add_child(die)
+	var die_mesh_instance := MeshInstance3D.new()
+	var die_mesh := BoxMesh.new()
+	die_mesh.size = Vector3(0.92, 0.92, 0.92)
+	die_mesh_instance.mesh = die_mesh
+	die_mesh_instance.material_override = _metal_material(Color("#F5F7FB"), 0.12)
+	die.add_child(die_mesh_instance)
 	showcase_objects.append(die)
-	var stack := Node3D.new()
-	stack.position = Vector3(2.0, -0.05, 0)
-	world.add_child(stack)
-	for i in range(4):
-		var chip := MeshInstance3D.new()
-		var chip_mesh := CylinderMesh.new()
-		chip_mesh.top_radius = 0.56
-		chip_mesh.bottom_radius = 0.56
-		chip_mesh.height = 0.16
-		chip_mesh.radial_segments = 40
-		chip.mesh = chip_mesh
-		chip.position.y = float(i) * 0.17
-		chip.material_override = _metal_material(Color("#35C990") if i % 2 == 0 else Color("#2677A9"), 0.7)
-		stack.add_child(chip)
-	showcase_objects.append(stack)
+
+func _add_showcase_box(parent: Node3D, at: Vector3, dimensions: Vector3, tint: Color, bevel: float = 0.0) -> void:
+	var item := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	item.mesh = mesh
+	item.position = at
+	item.material_override = _metal_material(tint, 0.04)
+	parent.add_child(item)
+
+func _add_showcase_building(parent: Node3D, at: Vector3, dimensions: Vector3, wall: Color, roof: Color) -> void:
+	_add_showcase_box(parent, at + Vector3(0, dimensions.y * 0.5, 0), dimensions, wall)
+	_add_showcase_box(parent, at + Vector3(0, dimensions.y + 0.10, 0), Vector3(dimensions.x * 1.12, 0.20, dimensions.z * 1.12), roof)
+	for side in [-1.0, 1.0]:
+		for level in range(2):
+			var window := _add_showcase_window(parent, at + Vector3(side * dimensions.x * 0.24, 0.48 + float(level) * 0.48, dimensions.z * 0.505), Color("#BDEBFA"))
+
+func _add_showcase_window(parent: Node3D, at: Vector3, tint: Color) -> MeshInstance3D:
+	var window := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.19, 0.23, 0.035)
+	window.mesh = mesh
+	window.position = at
+	window.material_override = _metal_material(tint, 0.18)
+	parent.add_child(window)
+	return window
+
+func _add_showcase_tree(parent: Node3D, at: Vector3) -> void:
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.09
+	trunk_mesh.bottom_radius = 0.13
+	trunk_mesh.height = 0.58
+	trunk.mesh = trunk_mesh
+	trunk.position = at + Vector3(0, 0.29, 0)
+	trunk.material_override = _metal_material(Color("#8B654B"), 0.0)
+	parent.add_child(trunk)
+	var crown := MeshInstance3D.new()
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 0.43
+	crown_mesh.height = 0.78
+	crown.mesh = crown_mesh
+	crown.position = at + Vector3(0, 0.88, 0)
+	crown.material_override = _metal_material(Color("#39A879"), 0.0)
+	parent.add_child(crown)
 
 func _metal_material(tint: Color, metallic_value: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
