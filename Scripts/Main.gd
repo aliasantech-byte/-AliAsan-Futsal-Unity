@@ -12,6 +12,8 @@ var market_container: VBoxContainer
 var assets_container: VBoxContainer
 var board_grid: GridContainer
 var job_page := true
+var showcase_objects: Array[Node3D] = []
+var showcase_time := 0.0
 
 const BG := Color("#081321")
 const PANEL := Color("#14263D")
@@ -26,9 +28,19 @@ const RED := Color("#FF8585")
 const PURPLE := Color("#B9A1FF")
 
 func _ready() -> void:
+	set_process(true)
 	_apply_theme()
 	_build_shell()
 	_show_job_selection()
+
+func _process(delta: float) -> void:
+	showcase_time += delta
+	for i in range(showcase_objects.size()):
+		var object := showcase_objects[i]
+		if is_instance_valid(object):
+			object.rotation.y += delta * (0.42 if i == 0 else -0.32)
+			object.rotation.x = sin(showcase_time * 0.8 + float(i)) * 0.12
+			object.position.y = sin(showcase_time * 1.15 + float(i) * 1.7) * 0.10
 
 func _apply_theme() -> void:
 	layout_direction = Control.LAYOUT_DIRECTION_RTL
@@ -111,6 +123,7 @@ func _heading(title: String, subtitle: String = "") -> void:
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	inner.add_child(title_label)
 
+	_add_3d_showcase()
 	if not subtitle.is_empty():
 		var sub := Label.new()
 		sub.text = subtitle
@@ -119,6 +132,94 @@ func _heading(title: String, subtitle: String = "") -> void:
 		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		inner.add_child(sub)
+
+
+func _add_3d_showcase() -> void:
+	var frame := PanelContainer.new()
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.custom_minimum_size.y = 174
+	frame.add_theme_stylebox_override("panel", _panel_style(Color("#10243A"), 18, Color("#52799D")))
+	page.add_child(frame)
+	var viewport_box := SubViewportContainer.new()
+	viewport_box.stretch = true
+	viewport_box.custom_minimum_size = Vector2(0, 174)
+	viewport_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.add_child(viewport_box)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(720, 174)
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.world_3d = World3D.new()
+	viewport_box.add_child(viewport)
+	var world := Node3D.new()
+	viewport.add_child(world)
+	var camera := Camera3D.new()
+	camera.position = Vector3(0, 0.25, 7.2)
+	camera.rotation = Vector3(-0.035, 0, 0)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 6.7
+	world.add_child(camera)
+	camera.current = true
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-42, -28, -18)
+	key_light.light_energy = 1.45
+	world.add_child(key_light)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(-3.2, 1.7, 3.0)
+	fill.light_color = Color("#75CFFF")
+	fill.light_energy = 0.85
+	fill.omni_range = 9
+	world.add_child(fill)
+	var rim := OmniLight3D.new()
+	rim.position = Vector3(3.0, -1.2, 1.4)
+	rim.light_color = Color("#FFCF70")
+	rim.light_energy = 1.1
+	rim.omni_range = 8
+	world.add_child(rim)
+	showcase_objects.clear()
+	var coin := MeshInstance3D.new()
+	var coin_mesh := CylinderMesh.new()
+	coin_mesh.top_radius = 0.88
+	coin_mesh.bottom_radius = 0.88
+	coin_mesh.height = 0.16
+	coin_mesh.radial_segments = 48
+	coin.mesh = coin_mesh
+	coin.position = Vector3(-2.0, 0.0, 0)
+	coin.rotation_degrees = Vector3(18, 24, 0)
+	coin.material_override = _metal_material(Color("#F8C653"), 0.82)
+	world.add_child(coin)
+	showcase_objects.append(coin)
+	var die := MeshInstance3D.new()
+	var die_mesh := BoxMesh.new()
+	die_mesh.size = Vector3(1.35, 1.35, 1.35)
+	die.mesh = die_mesh
+	die.position = Vector3(0.0, 0.05, 0.05)
+	die.rotation_degrees = Vector3(18, 28, 12)
+	die.material_override = _metal_material(Color("#E9F1FA"), 0.28)
+	world.add_child(die)
+	showcase_objects.append(die)
+	var stack := Node3D.new()
+	stack.position = Vector3(2.0, -0.05, 0)
+	world.add_child(stack)
+	for i in range(4):
+		var chip := MeshInstance3D.new()
+		var chip_mesh := CylinderMesh.new()
+		chip_mesh.top_radius = 0.56
+		chip_mesh.bottom_radius = 0.56
+		chip_mesh.height = 0.16
+		chip_mesh.radial_segments = 40
+		chip.mesh = chip_mesh
+		chip.position.y = float(i) * 0.17
+		chip.material_override = _metal_material(Color("#35C990") if i % 2 == 0 else Color("#2677A9"), 0.7)
+		stack.add_child(chip)
+	showcase_objects.append(stack)
+
+func _metal_material(tint: Color, metallic_value: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.metallic = metallic_value
+	material.roughness = 0.28
+	return material
 
 func _panel(title: String) -> VBoxContainer:
 	var outer := PanelContainer.new()
