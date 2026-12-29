@@ -135,6 +135,11 @@ func _heading(title: String, subtitle: String = "") -> void:
 
 
 func _add_3d_showcase() -> void:
+	# Headless CI uses Godot's dummy renderer, which cannot render 3D meshes.
+	# Keep the visual showcase enabled on real desktop and Android displays.
+	if DisplayServer.get_name() == "headless":
+		showcase_objects.clear()
+		return
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frame.custom_minimum_size.y = 174
