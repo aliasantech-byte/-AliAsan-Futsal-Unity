@@ -43,7 +43,6 @@ func _process(delta: float) -> void:
 		if is_instance_valid(object):
 			object.rotation.y += delta * (0.42 if i == 0 else -0.32)
 			object.rotation.x = sin(showcase_time * 0.8 + float(i)) * 0.12
-			object.position.y = sin(showcase_time * 1.15 + float(i) * 1.7) * 0.10
 
 func _apply_theme() -> void:
 	layout_direction = Control.LAYOUT_DIRECTION_RTL
@@ -98,6 +97,10 @@ func _build_shell() -> void:
 
 func _clear_page() -> void:
 	stats_labels.clear()
+	showcase_objects.clear()
+	showcase_pawn = null
+	showcase_die = null
+	showcase_is_ready = false
 	for child in page.get_children():
 		child.queue_free()
 	if is_instance_valid(scroll):
@@ -139,8 +142,11 @@ func _heading(title: String, subtitle: String = "") -> void:
 
 func _add_3d_showcase() -> void:
 	# Keep the preview lightweight for mobile devices and skip rendering in CI.
+	showcase_objects.clear()
+	showcase_pawn = null
+	showcase_die = null
+	showcase_is_ready = false
 	if DisplayServer.get_name() == "headless":
-		showcase_objects.clear()
 		return
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
