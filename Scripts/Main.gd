@@ -14,6 +14,9 @@ var board_grid: GridContainer
 var job_page := true
 var showcase_objects: Array[Node3D] = []
 var showcase_time := 0.0
+var showcase_pawn: Node3D
+var showcase_die: Node3D
+var showcase_is_ready := false
 
 const BG := Color("#081321")
 const PANEL := Color("#14263D")
@@ -256,6 +259,8 @@ func _add_3d_showcase() -> void:
 	# Articulated stylized player: torso, head, arms and legs.
 	var pawn := Node3D.new()
 	pawn.position = Vector3(-4.35, 0.30, 2.35)
+	showcase_pawn = pawn
+	showcase_is_ready = true
 	world.add_child(pawn)
 	_add_showcase_capsule(pawn, Vector3(0, 0.73, 0), 0.25, 0.72, Color("#2F8FD0"))
 	_add_showcase_sphere(pawn, Vector3(0, 1.30, 0), 0.235, Color("#F4C69B"))
@@ -270,6 +275,7 @@ func _add_3d_showcase() -> void:
 
 	var die := Node3D.new()
 	die.position = Vector3(4.35, 0.72, 2.35)
+	showcase_die = die
 	world.add_child(die)
 	var die_mesh_instance := MeshInstance3D.new()
 	var die_mesh := BoxMesh.new()
@@ -565,6 +571,9 @@ func _refresh_board() -> void:
 
 func _build_controls() -> void:
 	var box := _panel("⚡ نوبت و مدیریت")
+	var help_button := _button("🎓 راهنمای بازی و مفاهیم مالی", PURPLE)
+	help_button.pressed.connect(_show_learning_dialog)
+	box.add_child(help_button)
 	dice_label = _body_label("برای شروع نوبت، تاس بینداز.")
 	dice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dice_label.add_theme_font_size_override("font_size", 19)
@@ -681,21 +690,27 @@ func _refresh_game() -> void:
 
 func _roll_dice() -> void:
 	var result := game.next_turn()
+	if not bool(result.get("ok", false)):
+		return
+	var dice_value := int(result.get("dice", 1))
 	_show_game()
-	if result.get("ok", false):
-		dice_label.text = "🎲 تاس: %s\n%s" % [game._fa(str(result["dice"])), result["message"]]
+	_animate_showcase_turn(dice_value)
+	dice_label.text = "🎲 تاس: %s\n%s" % [game._fa(str(dice_value)), str(result.get("message", "نوبت انجام شد."))]
+	_autosave_game()
 
 func _buy_asset(asset_id: String) -> void:
 	var result := game.buy_asset(asset_id)
-	if not result["ok"]:
-		game.add_log(result["message"])
+	if not bool(result.get("ok", false)):
+		game.add_log(str(result.get("message", "خرید انجام نشد.")))
 	_show_game()
+	_autosave_game()
 
 func _sell_asset(index: int) -> void:
 	var result: Dictionary = game.sell_asset(index)
 	if not bool(result.get("ok", false)):
 		game.add_log(str(result.get("message", "فروش انجام نشد.")))
 	_show_game()
+	_autosave_game()
 
 func _take_loan() -> void:
 	var amount: int = maxi(1000000, int(game.salary / 2))
@@ -703,18 +718,21 @@ func _take_loan() -> void:
 	if not result["ok"]:
 		game.add_log(result["message"])
 	_show_game()
+	_autosave_game()
 
 func _donate() -> void:
 	var result := game.donate(1000000)
 	if not result["ok"]:
 		game.add_log(result["message"])
 	_show_game()
+	_autosave_game()
 
 func _toggle_fast_track() -> void:
 	game.on_fast_track = not game.on_fast_track
 	game.board_position = 0
 	game.add_log("به %s منتقل شدی." % ("مرحله توسعه" if game.on_fast_track else "مسیر اصلی"))
 	_show_game()
+	_autosave_game()
 
 func _save_game() -> void:
 	if SaveManager.save_game(game):
@@ -729,6 +747,41 @@ func _load_game() -> void:
 	else:
 		game.add_log("بارگذاری ذخیره ناموفق بود یا فایل ذخیره معتبر نیست.")
 		_show_job_selection()
+
+func _autosave_game() -> void:
+	if not game.job_id.is_empty():
+		SaveManager.save_game(game)
+
+func _show_learning_dialog() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "راهنمای گردش پول"
+	dialog.dialog_text = "۱) هر نوبت تاس بینداز تا ماه و خانه بازی جلو برود.\n\n۲) جریان نقدی را بررسی کن: درآمد فعال + درآمد دارایی‌ها - هزینه‌ها - اقساط.\n\n۳) قیمت دارایی‌های فرضی با بازار تغییر می‌کند؛ خرید یا فروش بدون ریسک نیست.\n\n۴) وام، بدهی و قسط ایجاد می‌کند. پیش از گرفتن وام اثر قسط را روی جریان نقدی ببین.\n\n۵) ذخیره خودکار پس از عملیات اصلی انجام می‌شود؛ دکمه ذخیره دستی هم در دسترس است.\n\nاین بازی صرفاً آموزشی است و قیمت‌ها یا درآمدها پیش‌بینی و توصیه مالی واقعی نیستند."
+	dialog.min_size = Vector2i(560, 520)
+	add_child(dialog)
+	dialog.popup_centered()
+	dialog.confirmed.connect(func(): dialog.queue_free())
+
+func _animate_showcase_turn(dice_value: int) -> void:
+	if not showcase_is_ready or not is_instance_valid(showcase_pawn) or not is_instance_valid(showcase_die):
+		return
+	var die_tween := create_tween()
+	die_tween.set_parallel(true)
+	die_tween.tween_property(showcase_die, "rotation", showcase_die.rotation + Vector3(PI * 2.0, PI * 3.0, PI * 1.5), 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	die_tween.tween_property(showcase_die, "position:y", 1.25, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	die_tween.chain().tween_property(showcase_die, "position:y", 0.72, 0.30).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	var path: Array[Vector3] = _showcase_board_path()
+	var target_index := game.board_position % path.size()
+	var target := path[target_index] + Vector3(0, 0.30, 0)
+	var pawn_tween := create_tween()
+	pawn_tween.tween_property(showcase_pawn, "position", target + Vector3(0, 0.32, 0), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	pawn_tween.tween_property(showcase_pawn, "position", target, 0.20).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+func _showcase_board_path() -> Array[Vector3]:
+	return [
+		Vector3(-4.35, 0.0, 2.35), Vector3(-1.45, 0.0, 2.35), Vector3(1.45, 0.0, 2.35), Vector3(4.35, 0.0, 2.35),
+		Vector3(4.35, 0.0, 1.65), Vector3(4.35, 0.0, 0.50), Vector3(4.35, 0.0, -0.65), Vector3(4.35, 0.0, -1.80),
+		Vector3(4.35, 0.0, -2.35), Vector3(1.45, 0.0, -2.35), Vector3(-1.45, 0.0, -2.35), Vector3(-4.35, 0.0, -2.35)
+	]
 
 func _total_asset_value() -> int:
 	var total := 0
