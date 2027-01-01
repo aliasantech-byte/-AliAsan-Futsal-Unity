@@ -165,19 +165,24 @@ func _add_3d_showcase() -> void:
 	env.ambient_light_color = Color("#8BAFC8")
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_energy = 0.68
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	env.tonemap_exposure = 1.12
 	environment.environment = env
 	world.add_child(environment)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 8.0, 10.2)
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 9.5
+	camera.position = Vector3(0, 10.5, 13.0)
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.fov = 43.0
 	world.add_child(camera)
-	camera.look_at(Vector3(0, 0.55, 0), Vector3.UP)
+	camera.look_at(Vector3(0, 0.62, -0.10), Vector3.UP)
 	camera.current = true
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, -12)
-	sun.light_energy = 1.35
+	sun.light_energy = 1.55
 	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 22.0
 	world.add_child(sun)
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-4.0, 4.2, 4.5)
@@ -230,6 +235,23 @@ func _add_3d_showcase() -> void:
 	_add_showcase_tree(world, Vector3(4.9, 0.0, 0.65))
 	_add_showcase_lamp(world, Vector3(-3.2, 0.0, 0.35))
 	_add_showcase_lamp(world, Vector3(3.2, 0.0, 0.35))
+
+	# Premium city presentation: plaza, skyline silhouettes and illuminated landmarks.
+	_add_showcase_box(world, Vector3(0, -0.02, -2.85), Vector3(10.8, 0.10, 0.48), Color("#274A5B"))
+	for i in range(7):
+		var x := -4.6 + float(i) * 1.52
+		var h := 1.2 + float((i * 7) % 4) * 0.38
+		var tower_color := [Color("#24445B"), Color("#2B5368"), Color("#315D70")][i % 3]
+		_add_showcase_building(world, Vector3(x, 0.0, -2.72), Vector3(0.72, h, 0.48), tower_color, Color("#4E8192"))
+		for row in range(3):
+			_add_showcase_box(world, Vector3(x, 0.35 + float(row) * 0.32, -2.455), Vector3(0.12, 0.16, 0.025), Color("#A9E4F5"))
+	# Landmark fountain and landscaped islands.
+	_add_showcase_cylinder(world, Vector3(0, 0.10, 0.45), 0.62, 0.16, Color("#4B8FA8"))
+	_add_showcase_cylinder(world, Vector3(0, 0.20, 0.45), 0.42, 0.10, Color("#69C8E2"))
+	_add_showcase_sphere(world, Vector3(0, 0.48, 0.45), 0.14, Color("#A9EDFF"))
+	for x in [-2.2, 2.2]:
+		_add_showcase_box(world, Vector3(x, 0.07, 0.42), Vector3(0.95, 0.12, 0.72), Color("#356C5B"))
+		_add_showcase_tree(world, Vector3(x, 0.13, 0.42))
 
 	# Articulated stylized player: torso, head, arms and legs.
 	var pawn := Node3D.new()
@@ -303,6 +325,18 @@ func _add_showcase_building(parent: Node3D, at: Vector3, dimensions: Vector3, wa
 	# A contrasting ground-floor shop front and canopy.
 	_add_showcase_box(parent, at + Vector3(0, 0.30, dimensions.z * 0.515), Vector3(dimensions.x * 0.72, 0.38, 0.045), Color("#17344C"))
 	_add_showcase_box(parent, at + Vector3(0, 0.55, dimensions.z * 0.57), Vector3(dimensions.x * 0.84, 0.09, 0.18), roof)
+
+func _add_showcase_cylinder(parent: Node3D, at: Vector3, radius: float, height: float, tint: Color) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	item.mesh = mesh
+	item.position = at
+	item.material_override = _metal_material(tint, 0.18)
+	parent.add_child(item)
+	return item
 
 func _add_showcase_window(parent: Node3D, at: Vector3, tint: Color) -> MeshInstance3D:
 	var window := MeshInstance3D.new()
