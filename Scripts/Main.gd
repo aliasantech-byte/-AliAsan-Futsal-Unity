@@ -17,6 +17,7 @@ var showcase_time := 0.0
 var showcase_pawn: Node3D
 var showcase_die: Node3D
 var showcase_is_ready := false
+var showcase_turn_animating := false
 
 const BG := Color("#081321")
 const PANEL := Color("#14263D")
@@ -38,6 +39,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	showcase_time += delta
+	if showcase_turn_animating:
+		return
 	for i in range(showcase_objects.size()):
 		var object := showcase_objects[i]
 		if is_instance_valid(object):
@@ -146,6 +149,7 @@ func _add_3d_showcase() -> void:
 	showcase_pawn = null
 	showcase_die = null
 	showcase_is_ready = false
+	showcase_turn_animating = false
 	if DisplayServer.get_name() == "headless":
 		return
 	var frame := PanelContainer.new()
@@ -789,7 +793,9 @@ func _show_learning_dialog() -> void:
 func _animate_showcase_turn(dice_value: int) -> void:
 	if not showcase_is_ready or not is_instance_valid(showcase_pawn) or not is_instance_valid(showcase_die):
 		return
+	showcase_turn_animating = true
 	var die_tween := create_tween()
+	die_tween.finished.connect(func(): showcase_turn_animating = false)
 	die_tween.set_parallel(true)
 	die_tween.tween_property(showcase_die, "rotation", showcase_die.rotation + Vector3(PI * 2.0, PI * 3.0, PI * 1.5), 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	die_tween.tween_property(showcase_die, "position:y", 1.25, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
