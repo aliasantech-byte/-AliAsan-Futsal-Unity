@@ -48,6 +48,24 @@ func _initialize() -> void:
 	_check(restored.fast_track_unlocked, "Fast Track state was not preserved.")
 	_check(restored.income_this_month == state.income_this_month, "Monthly income was not preserved by save/load.")
 	_check(restored.assets.size() == state.assets.size(), "Owned assets were not preserved by save/load.")
+	_check(restored.passive_income == state.passive_income, "Passive income must be recalculated from validated saved assets.")
+
+	var replay_a: GameState = GameState.new()
+	var replay_b: GameState = GameState.new()
+	_check(replay_a.load_from(saved_path), "First deterministic replay load failed.")
+	_check(replay_b.load_from(saved_path), "Second deterministic replay load failed.")
+	var replay_turn_a: Dictionary = replay_a.next_turn()
+	var replay_turn_b: Dictionary = replay_b.next_turn()
+	_check(int(replay_turn_a.get("dice", 0)) == int(replay_turn_b.get("dice", -1)), "Saved random state must reproduce the same next dice roll.")
+	_check(replay_a.cash == replay_b.cash, "Saved random state must reproduce the same next-turn financial result.")
+
+	var invalid_save_path := "user://invalid_smoke_save.cfg"
+	var invalid_config := ConfigFile.new()
+	invalid_config.set_value("game", "job_id", "unknown_job")
+	invalid_config.set_value("game", "month", 1)
+	_check(invalid_config.save(invalid_save_path) == OK, "Could not create invalid save fixture.")
+	var invalid_restore: GameState = GameState.new()
+	_check(not invalid_restore.load_from(invalid_save_path), "Corrupt or unknown-job saves must be rejected.")
 
 	var turn_result: Dictionary = restored.next_turn()
 	_check(bool(turn_result.get("ok", false)), "Turn processing failed.")
