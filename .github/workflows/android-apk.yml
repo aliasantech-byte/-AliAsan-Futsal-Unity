@@ -1,8 +1,8 @@
-name: Validate Godot Project
+name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -10,23 +10,127 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
-  validate:
-    name: Godot 4.3 headless validation
+  android:
+    name: Godot 4.3 Android debug APK
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download Godot 4.3
-        run: |
-          curl -L --fail --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip \
-            -o godot.zip
-          unzip -q godot.zip -d godot-bin
-          chmod +x godot-bin/Godot_v4.3-stable_linux.x86_64
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
 
-      - name: Import and validate project
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+
+      - name: Install Android export dependencies
         run: |
-          ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
-          ./godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3
+          test -n "${ANDROID_HOME:-}"
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+          sdkmanager --sdk_root="$ANDROID_HOME" --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
+          test -s "$ANDROID_HOME/platforms/android-34/android.jar"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          echo "Verified Android SDK Platform 34 at $ANDROID_HOME/platforms/android-34"
+
+      - name: Create temporary debug keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -storetype JKS -keyalg RSA -keysize 2048 -validity 10000
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+
+      - name: Set up Godot and Android export templates
+        uses: lihop/setup-godot@v3
+        with:
+          version: 4.3-stable
+          export-templates: true
+
+      - name: Configure Godot Android SDK paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Verify Android toolchain and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Java:"
+          java -version
+          echo "Android SDK root: $ANDROID_HOME"
+          echo "Exact Android SDK Platform 34:"
+          test -s "$ANDROID_HOME/platforms/android-34/android.jar"
+          ls -lh "$ANDROID_HOME/platforms/android-34/android.jar"
+          echo "Android SDK packages:"
+          sdkmanager --sdk_root="$ANDROID_HOME" --list_installed
+          echo "Debug keystore:"
+          test -s "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
+          echo "Godot export templates:"
+          test -d "$HOME/.local/share/godot/export_templates/4.3.stable"
+          ls -la "$HOME/.local/share/godot/export_templates/4.3.stable"
+          echo "Android preset:"
+          grep -nE 'name="Android"|platform="Android"|package/signed|gradle_build/use_gradle_build|architectures/arm64-v8a' export_presets.cfg
+
+      - name: Import project
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit --verbose 2>&1 | tee godot-import.log
+
+      - name: Export debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --verbose --path . --export-debug "Android" build/gardesh-pool-debug.apk 2>&1 | tee build/android-export.log
+          test -s build/gardesh-pool-debug.apk
+          file build/gardesh-pool-debug.apk
+          unzip -t build/gardesh-pool-debug.apk
+          echo "APK size:"
+          du -h build/gardesh-pool-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gardesh-pool-debug-apk
+          path: |
+            build/gardesh-pool-debug.apk
+            build/android-export.log
+            godot-import.log
+          if-no-files-found: error
+          retention-days: 7
