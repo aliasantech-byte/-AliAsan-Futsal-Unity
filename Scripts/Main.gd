@@ -474,6 +474,7 @@ func _show_job_selection() -> void:
 func _start_game(job_id: String) -> void:
 	game.start_game(job_id)
 	_show_game()
+	_autosave_game()
 
 func _show_game() -> void:
 	job_page = false
@@ -602,6 +603,9 @@ func _build_controls() -> void:
 	var charity_button := _button("کمک اجتماعی", GREEN)
 	charity_button.pressed.connect(_donate)
 	actions.add_child(charity_button)
+	var restart_button := _button("شروع بازی تازه", RED)
+	restart_button.pressed.connect(_confirm_new_game)
+	actions.add_child(restart_button)
 	if game.fast_track_unlocked:
 		var fast_button := _button("مرحله دوم" if not game.on_fast_track else "مسیر اصلی", GOLD)
 		fast_button.pressed.connect(_toggle_fast_track)
@@ -757,6 +761,21 @@ func _load_game() -> void:
 func _autosave_game() -> void:
 	if not game.job_id.is_empty():
 		SaveManager.save_game(game)
+
+func _confirm_new_game() -> void:
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "شروع مسیر تازه"
+	dialog.dialog_text = "بازی فعلی ذخیره شده است. با شروع بازی تازه، مسیر فعلی جایگزین ذخیره خودکار خواهد شد. ادامه می‌دهی؟"
+	dialog.ok_button_text = "شروع بازی تازه"
+	dialog.cancel_button_text = "ادامه بازی فعلی"
+	add_child(dialog)
+	dialog.confirmed.connect(func():
+		game = GameState.new()
+		_show_job_selection()
+		dialog.queue_free()
+	)
+	dialog.canceled.connect(func(): dialog.queue_free())
+	dialog.popup_centered()
 
 func _show_learning_dialog() -> void:
 	var dialog := AcceptDialog.new()
