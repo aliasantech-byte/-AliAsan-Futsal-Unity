@@ -225,7 +225,10 @@ func monthly_cashflow() -> int:
 	return income_this_month + passive_income - monthly_expenses - debt_payment
 
 func save_to(path: String = "user://game_save.cfg") -> bool:
+	if job_id.is_empty() or not BoardData.JOBS.has(job_id):
+		return false
 	var config := ConfigFile.new()
+	config.set_value("meta", "schema_version", 2)
 	config.set_value("game", "month", month)
 	config.set_value("game", "cash", cash)
 	config.set_value("game", "job_id", job_id)
@@ -242,46 +245,93 @@ func save_to(path: String = "user://game_save.cfg") -> bool:
 	config.set_value("game", "market_prices", market_prices)
 	config.set_value("game", "loans", loans)
 	config.set_value("game", "logs", logs)
+	config.set_value("game", "rng_state", rng.state)
 	return config.save(path) == OK
 
 func load_from(path: String = "user://game_save.cfg") -> bool:
 	var config := ConfigFile.new()
 	if config.load(path) != OK:
 		return false
+	var schema_version := int(config.get_value("meta", "schema_version", 1))
+	if schema_version < 1 or schema_version > 2:
+		return false
 	var loaded_job_id := str(config.get_value("game", "job_id", ""))
 	if not BoardData.JOBS.has(loaded_job_id):
 		return false
-	var loaded_month := int(config.get_value("game", "month", 1))
-	if loaded_month < 1:
+	var loaded_month := int(config.get_value("game", "month", 0))
+	var loaded_expenses := int(config.get_value("game", "monthly_expenses", -1))
+	var loaded_cash := int(config.get_value("game", "cash", 0))
+	if loaded_month < 1 or loaded_month > 1000000 or loaded_expenses < 0:
 		return false
+	if abs(loaded_cash) > 900000000000000:
+		return false
+	var job: Dictionary = BoardData.JOBS[loaded_job_id]
+	var loaded_assets: Array = config.get_value("game", "assets", [])
+	var loaded_loans: Array = config.get_value("game", "loans", [])
+	var loaded_market: Variant = config.get_value("game", "market_prices", {})
+	if loaded_assets.size() > 100 or loaded_loans.size() > 100 or not loaded_market is Dictionary:
+		return false
+	var clean_assets: Array[Dictionary] = []
+	for item in loaded_assets:
+		if not item is Dictionary:
+			return false
+		var asset_id := str(item.get("id", ""))
+		if not BoardData.ASSETS.has(asset_id):
+			return false
+		var definition: Dictionary = BoardData.ASSETS[asset_id]
+		clean_assets.append({
+			"id": asset_id,
+			"title": str(definition["title"]),
+			"category": str(definition["category"]),
+			"value": maxi(100000, int(item.get("value", definition["price"]))),
+			"income": int(definition["income"]),
+			"volatility": float(definition["volatility"])
+		})
+	var clean_loans: Array[Dictionary] = []
+	var calculated_debt := 0
+	var calculated_payment := 0
+	for item in loaded_loans:
+		if not item is Dictionary:
+			return false
+		var balance := int(item.get("balance", -1))
+		var payment := int(item.get("payment", -1))
+		if balance < 0 or payment < 0 or balance > 900000000000000:
+			return false
+		if balance > 0:
+			clean_loans.append({"balance": balance, "payment": payment})
+			calculated_debt += balance
+			calculated_payment += mini(balance, payment)
 	month = loaded_month
-	cash = int(config.get_value("game", "cash", 0))
+	cash = loaded_cash
 	job_id = loaded_job_id
-	salary = int(config.get_value("game", "salary", 0))
-	income_this_month = int(config.get_value("game", "income_this_month", salary))
-	monthly_expenses = int(config.get_value("game", "monthly_expenses", 0))
-	passive_income = int(config.get_value("game", "passive_income", 0))
-	debt = int(config.get_value("game", "debt", 0))
-	debt_payment = int(config.get_value("game", "debt_payment", 0))
-	board_position = int(config.get_value("game", "board_position", 0))
+	salary = int(job["salary"])
+	income_this_month = clampi(int(config.get_value("game", "income_this_month", salary)), 0, 900000000000000)
+	monthly_expenses = loaded_expenses
+	assets = clean_assets
+	loans = clean_loans
+	debt = calculated_debt
+	debt_payment = calculated_payment
+	board_position = posmod(int(config.get_value("game", "board_position", 0)), 12 if bool(config.get_value("game", "on_fast_track", false)) else BoardData.BOARD.size())
 	fast_track_unlocked = bool(config.get_value("game", "fast_track_unlocked", false))
-	on_fast_track = bool(config.get_value("game", "on_fast_track", false))
-	assets.clear()
-	for item in config.get_value("game", "assets", []):
-		if item is Dictionary:
-			assets.append(item)
-	market_prices = config.get_value("game", "market_prices", {})
-	if market_prices.is_empty():
-		for asset_id in BoardData.ASSETS.keys():
-			market_prices[asset_id] = int(BoardData.ASSETS[asset_id]["price"])
-	loans.clear()
-	for item in config.get_value("game", "loans", []):
-		if item is Dictionary:
-			loans.append(item)
+	on_fast_track = bool(config.get_value("game", "on_fast_track", false)) and fast_track_unlocked
+	if not on_fast_track:
+		board_position = posmod(board_position, BoardData.BOARD.size())
+	market_prices.clear()
+	for asset_id in BoardData.ASSETS.keys():
+		var fallback := int(BoardData.ASSETS[asset_id]["price"])
+		market_prices[asset_id] = maxi(100000, int(loaded_market.get(asset_id, fallback)))
+	_recalculate_passive()
 	logs.clear()
-	for item in config.get_value("game", "logs", []):
-		logs.append(str(item))
-	return not job_id.is_empty()
+	var loaded_logs: Array = config.get_value("game", "logs", [])
+	for item in loaded_logs.slice(0, 12):
+		logs.append(str(item).left(500))
+	if logs.is_empty():
+		add_log("بازی ذخیره‌شده بارگذاری شد.")
+	if config.has_section_key("game", "rng_state"):
+		var saved_rng_state := int(config.get_value("game", "rng_state", 0))
+		if saved_rng_state > 0:
+			rng.state = saved_rng_state
+	return true
 
 func add_log(message: String) -> void:
 	logs.push_front(message)
