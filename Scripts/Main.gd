@@ -390,6 +390,36 @@ func _panel(title: String) -> VBoxContainer:
 	inner.add_child(label)
 	return inner
 
+func _add_learning_academy() -> void:
+	var academy := _panel("🎓 آکادمی گردش پول | آموزش مرحله‌به‌مرحله")
+	academy.add_child(_body_label("قبل از شروع، چهار مفهوم کلیدی را یاد بگیر. هر درس کوتاه است و در جریان بازی کاربرد دارد."))
+	var lessons := [
+		{"title":"۱. جریان نقدی چیست؟","body":"پولی که در یک ماه وارد می‌شود منهای هزینه‌ها و قسط‌ها. مثبت بودن آن یعنی در این شبیه‌ساز، دخل ماهانه از خرج بیشتر است."},
+		{"title":"۲. دارایی و بدهی","body":"دارایی چیزی است که ارزش اقتصادی دارد؛ بدهی تعهد پرداخت است. ارزش خالص از جمع پول نقد و ارزش دارایی‌ها، پس از کسر بدهی به دست می‌آید."},
+		{"title":"۳. درآمد فعال و غیرفعال","body":"درآمد فعال با انجام کار به دست می‌آید. درآمد غیرفعال در بازی از بعضی دارایی‌های فرضی ایجاد می‌شود؛ اما ممکن است هزینه و ریسک هم داشته باشد."},
+		{"title":"۴. ریسک و تنوع","body":"قیمت‌های بازار بازی تغییر می‌کنند و هیچ نتیجه‌ای تضمین‌شده نیست. پخش کردن منابع میان گزینه‌های مختلف، مفهوم تنوع را آموزش می‌دهد؛ نه تضمین سود."}
+	]
+	for lesson in lessons:
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", _panel_style(Color("#19334D"), 15, Color("#5A83A5")))
+		academy.add_child(card)
+		var content := VBoxContainer.new()
+		content.add_theme_constant_override("separation", 6)
+		card.add_child(content)
+		var title_label := Label.new()
+		title_label.text = str(lesson["title"])
+		title_label.add_theme_font_size_override("font_size", 19)
+		title_label.add_theme_color_override("font_color", GOLD)
+		title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		content.add_child(title_label)
+		var body_label := _body_label(str(lesson["body"]))
+		body_label.add_theme_font_size_override("font_size", 16)
+		content.add_child(body_label)
+	var note := _body_label("نکته: این یک بازی آموزشی با تومان و دارایی‌های کاملاً فرضی است؛ قیمت‌ها و بازدهی‌ها توصیه مالی یا پیش‌بینی بازار واقعی نیستند.")
+	note.add_theme_color_override("font_color", Color("#FFDFA0"))
+	academy.add_child(note)
+
 func _show_job_selection() -> void:
 	job_page = true
 	_clear_page()
@@ -397,6 +427,7 @@ func _show_job_selection() -> void:
 	var intro := _panel("🎯 مسیر یادگیری تو")
 	var explain := _body_label("در این بازی با موجودی صفر تومان شروع می‌کنی. شغل انتخاب کن، دخل‌وخرج را مدیریت کن و با ساخت دارایی‌های مجازی، جریان نقدی خودت را بهتر بشناس.")
 	intro.add_child(explain)
+	_add_learning_academy()
 	for job_id in BoardData.JOBS.keys():
 		var job: Dictionary = BoardData.JOBS[job_id]
 		var card := PanelContainer.new()
@@ -732,18 +763,44 @@ func _body_label(value: String) -> Label:
 func _button(caption: String, accent: Color) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size.y = 60
+	button.custom_minimum_size.y = 64
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 17)
+	button.add_theme_font_size_override("font_size", 18)
 	button.add_theme_color_override("font_color", Color("#142033") if accent == GOLD else TEXT)
 	button.add_theme_color_override("font_hover_color", Color("#142033") if accent == GOLD else TEXT)
 	button.add_theme_color_override("font_pressed_color", TEXT)
-	button.add_theme_stylebox_override("normal", _panel_style(accent if accent == GOLD else PANEL_RAISED, 12, accent))
-	button.add_theme_stylebox_override("hover", _panel_style(accent.lightened(0.10) if accent == GOLD else Color("#315477"), 12, accent.lightened(0.2)))
-	button.add_theme_stylebox_override("pressed", _panel_style(Color("#10243A"), 12, accent))
-	button.add_theme_stylebox_override("disabled", _panel_style(Color("#18283B"), 12, Color("#34485F")))
-	button.add_theme_stylebox_override("focus", _panel_style(PANEL_RAISED, 12, GOLD))
+	button.add_theme_color_override("font_disabled_color", Color("#71849A"))
+	button.add_theme_constant_override("h_separation", 10)
+	button.add_theme_stylebox_override("normal", _button_face(accent if accent == GOLD else PANEL_RAISED, accent, 11, 0, false))
+	button.add_theme_stylebox_override("hover", _button_face(accent.lightened(0.12) if accent == GOLD else Color("#315477"), accent.lightened(0.22), 11, 0, true))
+	button.add_theme_stylebox_override("pressed", _button_face(Color("#10243A"), accent.darkened(0.12), 11, 5, false))
+	button.add_theme_stylebox_override("disabled", _button_face(Color("#18283B"), Color("#34485F"), 11, 0, false))
+	button.add_theme_stylebox_override("focus", _button_face(PANEL_RAISED, GOLD, 11, 0, true))
+	button.add_theme_constant_override("outline_size", 1)
 	return button
+
+func _button_face(fill: Color, accent: Color, radius: int, pressed_depth: int, hovered: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.corner_radius_top_left = radius
+	style.corner_radius_top_right = radius
+	style.corner_radius_bottom_left = radius
+	style.corner_radius_bottom_right = radius
+	style.border_color = accent
+	style.border_width_left = 2
+	style.border_width_right = 2
+	style.border_width_top = 2
+	style.border_width_bottom = 4 if pressed_depth == 0 else 1
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.42)
+	style.shadow_size = 11 if not hovered else 14
+	style.shadow_offset = Vector2(0, 5 - pressed_depth)
+	style.anti_aliasing = true
+	style.anti_aliasing_size = 1.25
+	style.content_margin_left = 18
+	style.content_margin_right = 18
+	style.content_margin_top = 13 + pressed_depth
+	style.content_margin_bottom = 17 - pressed_depth
+	return style
 
 func _panel_style(color: Color, radius: int, accent: Color = Color("#38516C")) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
